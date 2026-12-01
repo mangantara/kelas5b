@@ -116,6 +116,13 @@
     .fabsimpan{display:block;position:sticky;bottom:84px;z-index:4}
     .hero{flex-direction:column;text-align:center}.hero .chips{justify-content:center}
   }
+  .peri{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:6px 14px;margin-top:10px}
+  .pr1{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .pr1 .pn{flex:0 0 112px;font-weight:700;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pr1 .rr{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;flex:1}
+  .rc{border:1.5px solid var(--line);background:transparent;color:var(--mut);border-radius:99px;padding:4px 9px;font-size:.72rem;font-weight:700;cursor:pointer}
+  .rc.on{color:#fff;border-color:transparent;background:var(--pri)}.rc.on.neg{background:#e5484d}.rc.on.pos{background:#17a673}.rc.on.wrn{background:#e38b00}
+  @media(max-width:640px){.peri{grid-template-columns:1fr}.pr1{flex-wrap:wrap}.pr1 .pn{flex:1 0 100%}.pr1 .rr{justify-content:flex-start}}
   svg text{font-family:inherit}
 </style>
 </head>
@@ -124,7 +131,7 @@
 
   <!-- LOGIN -->
   <section id="login">
-    <div class="loginhero"><div class="logo">🛡️</div><h1 class="grad">Kelas 5B</h1><div class="mut">Dunia Petualang · SD Negeri 9 Padangsambian</div></div>
+    <div class="loginhero"><div class="logo">🛡️</div><h1 class="grad" id="loginKelas">Kelas 5B</h1><div class="mut" id="loginSub">Dunia Petualang · SD Negeri 9 Padangsambian</div></div>
     <form class="card" id="formMasuk" autocomplete="off">
       <h2>🎮 Mulai Petualangan</h2>
       <label for="nama" style="margin-top:0">Nama lengkap anak</label>
@@ -150,14 +157,14 @@
     <header class="top"><div><b id="sapa"></b><div class="mut" id="subSapa"></div></div><div><span class="pil" id="pilLevel"></span> <button class="keluar" id="btnKeluar">Keluar</button></div></header>
 
     <div class="tab on" id="t-beranda">
+      <div class="card" id="kartuLevel"></div>
+      <div class="card"><h2>📊 Ringkasan</h2><div class="grid" id="stat"></div></div>
+      <div id="pengingatSiswa"></div>
       <div id="misi"></div>
       <div class="card"><h2>📜 Papan Berita Kelas</h2><div id="pengumuman" class="mut">Memuat…</div></div>
-      <div class="card"><h2>⚔️ Misi Belajar (PR &amp; Tugas)</h2><div id="pr" class="mut">Memuat…</div></div>
     </div>
 
     <div class="tab" id="t-profil">
-      <div class="card" id="kartuLevel"></div>
-      <div class="card"><h2>Ringkasan</h2><div class="grid" id="stat"></div><div class="mut" id="pembinaan" style="margin-top:10px"></div></div>
       <div class="card"><h2>🏅 Koleksi Lencana</h2><div class="lencana" id="lencana"></div></div>
       <div class="card"><h2>🎯 Misi Pribadi (Target)</h2><div id="target"></div></div>
       <div class="card"><h2>📈 Nilai Ulangan Harian</h2><div id="ulangan" class="mut">Memuat…</div></div>
@@ -207,7 +214,7 @@
 
   <!-- GURU -->
   <section id="appGuru" hidden>
-    <header class="top"><div><b>Wali Kelas 5B</b><div class="mut" id="gTanggal"></div></div><button class="keluar" id="btnKeluarG">Keluar</button></header>
+    <header class="top"><div><b id="gKelas">Wali Kelas</b><div class="mut" id="gTanggal"></div></div><button class="keluar" id="btnKeluarG">Keluar</button></header>
 
     <div class="gtab on" id="g-ring">
       <div class="card"><h2>🔔 Pengingat</h2><div id="gPengingat" class="mut">Memuat…</div></div>
@@ -234,12 +241,10 @@
       </form>
       <form class="card" id="formCatat">
         <h2>📝 Catat Perilaku</h2>
-        <label style="margin-top:0">Siswa <button type="button" class="keluar" id="gPilihSemua">pilih/kosongkan semua</button></label>
-        <div class="chk" id="gChk"></div>
-        <label for="gcJenis">Jenis</label>
-        <select id="gcJenis"><option value="Positif">Positif (+20 XP per anak)</option><option value="Pembinaan">Pembinaan (tidak mengurangi XP)</option></select>
+        <div class="mut">Ketuk peran di sebelah nama. Satu anak satu peran, ketuk lagi untuk batal. Hanya Positif dan Prestasi yang memberi XP.</div>
+        <div class="peri" id="gPeri"></div>
         <label for="gcCat">Catatan (hanya terlihat guru)</label>
-        <textarea id="gcCat"></textarea>
+        <textarea id="gcCat" placeholder="Apa yang terjadi?"></textarea>
         <button class="btn" id="btnCatat" type="submit">Simpan Catatan</button>
         <div id="msgCatat" hidden></div>
       </form>
@@ -247,14 +252,18 @@
 
     <div class="gtab" id="g-kelola">
       <div class="pills" id="gPil"></div>
-      <form class="card" id="formPr" data-p="pr">
-        <h2>📝 Tambah PR / Tugas</h2>
-        <label style="margin-top:0">Mapel</label><input id="prMapel" maxlength="60">
-        <label>Tugas</label><textarea id="prTugas"></textarea>
-        <label>Dikumpulkan paling lambat</label><input id="prBatas" type="date">
-        <label>Link pengumpulan (opsional, https://)</label><input id="prLink" type="url">
-        <button class="btn" type="submit">Tambah PR</button><div id="msgPr" hidden></div>
-      </form>
+      <div data-p="ingat">
+        <form class="card" id="formIngat">
+          <h2>🔔 Kirim Pengingat</h2>
+          <div class="mut">Muncul di beranda anak yang dipilih. Pengingat yang sama untuk <b id="ambang">3</b> anak atau lebih otomatis jadi pengumuman kelas.</div>
+          <label>Anak <button type="button" class="keluar" id="gIngatSemua">pilih/kosongkan semua</button></label>
+          <div class="chk" id="gIngatChk"></div>
+          <label for="inKat">Kategori</label><select id="inKat"></select>
+          <label for="inIsiIngat">Isi pengingat</label><textarea id="inIsiIngat" maxlength="200" placeholder="Contoh: Bawa penggaris besok"></textarea>
+          <button class="btn" type="submit">Kirim Pengingat</button><div id="msgIngat" hidden></div>
+        </form>
+        <div class="card"><h2>Riwayat pengingat</h2><div id="gIngatList" class="mut">Memuat…</div></div>
+      </div>
       <form class="card" id="formInfo" data-p="info" hidden>
         <h2>📢 Tambah Pengumuman</h2>
         <label style="margin-top:0">Judul</label><input id="inJudul" maxlength="100">
@@ -327,7 +336,8 @@
 // GANTI dengan URL aplikasi web Apps Script (berakhiran /exec)
 var API_URL = 'https://script.google.com/macros/s/AKfycbxbzocmjwwAEaWv7nJ6hnPqUaxwXztjXu5wmtqzyaHGmsp_02wo67GI3Q32iZILvMgTPQ/exec';
 
-var token = '', DATA = { profil: null, info: null };
+var token = '', DATA = { profil: null, info: null }, PENG = null;
+var PERAN = [['Pelaku', 'Pelaku (−)', 'neg'], ['Korban', 'Korban', ''], ['Saksi', 'Saksi', ''], ['Terlibat', 'Terlibat', ''], ['Positif', 'Positif (+)', 'pos'], ['Terlambat', 'Terlambat', 'wrn'], ['Lupa tugas/perlengkapan', 'Lupa tugas/alat', 'wrn'], ['Perlu perhatian khusus', 'Perlu perhatian', 'neg'], ['Prestasi', 'Prestasi ⭐', 'pos']];
 var HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 var BULAN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 var $ = function (id) { return document.getElementById(id); };
@@ -421,21 +431,23 @@ function isiBeranda(h) {
     if (x.isi) { var p = el('div', '', x.isi); p.style.whiteSpace = 'pre-line'; p.style.marginTop = '4px'; it.appendChild(p); }
     pg.appendChild(it);
   });
-  var pr = $('pr'), lp = h.info.pr || []; kosong(pr);
-  if (!lp.length) { pr.className = 'mut'; pr.textContent = 'Belum ada PR/tugas.'; }
-  lp.slice(0, 10).forEach(function (x) {
-    var it = el('div', 'item'); it.appendChild(el('span', 'tag', x.mapel || 'Tugas'));
-    var t = el('div', '', x.tugas); t.style.marginTop = '5px'; t.style.whiteSpace = 'pre-line'; it.appendChild(t);
-    var m = x.tanggal ? 'Diberikan ' + tglIndo(x.tanggal) : ''; if (x.batas) m += (m ? ' · ' : '') + 'Dikumpulkan ' + tglIndo(x.batas);
-    if (m) it.appendChild(el('div', 'mut', m));
-    if (/^https?:\/\//i.test(x.link)) { var a = el('a', 'link', 'Kumpulkan'); a.href = x.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; it.appendChild(a); }
-    pr.appendChild(it);
-  });
+  var pg2 = $('pengingatSiswa'); kosong(pg2);
+  if (h.pengingat && h.pengingat.length) {
+    var kc = el('div', 'card'); kc.appendChild(el('h2', '', '🔔 Pengingat untukmu'));
+    h.pengingat.forEach(function (x) {
+      var it = el('div', 'item'), top = el('div', 'row'); top.appendChild(el('span', 'tag', x.kategori)); top.appendChild(el('span', 'mut', tglIndo(x.tanggal))); it.appendChild(top);
+      var tx = el('div', '', x.isi); tx.style.margin = '6px 0'; it.appendChild(tx);
+      var b = el('button', 'btn sec kecil', 'Sudah ✔'); b.type = 'button';
+      b.addEventListener('click', function () { api('ingat_selesai', { baris: x.baris }).then(function (d) { if (d.ok) { it.remove(); if (!kc.querySelector('.item')) kc.remove(); toast('Mantap!'); } }); });
+      it.appendChild(b); kc.appendChild(it);
+    });
+    pg2.appendChild(kc);
+  }
 }
 
 // ---------------- profil
 function isiProfil(p) {
-  $('sapa').textContent = 'Halo, ' + p.nama.split(' ')[0] + '!';
+  $('sapa').textContent = 'Halo, ' + p.panggilan + '!';
   $('subSapa').textContent = p.gelar + ' · ' + p.xp + ' XP';
   $('pilLevel').textContent = 'Level ' + p.level;
 
@@ -450,7 +462,7 @@ function isiProfil(p) {
   });
   ring.appendChild(sv); ring.appendChild(el('div', 'av', AV[Math.min(p.level - 1, AV.length - 1)])); kl.appendChild(ring);
   var info = el('div'); info.style.flex = '1';
-  info.appendChild(el('div', 'nm', p.nama.split(' ').slice(0, 2).join(' ')));
+  info.appendChild(el('div', 'nm', p.panggilan));
   info.appendChild(el('div', 'mut', p.gelar + ' · Level ' + p.level));
   var bar = el('div', 'bar emas'), i = el('i'); i.style.width = (fr * 100) + '%'; bar.appendChild(i); info.appendChild(bar);
   info.appendChild(el('div', 'mut', (p.xpPerLevel - p.xpLevel) + ' XP lagi ke Level ' + (p.level + 1) + ' · total ' + p.xp + ' XP'));
@@ -458,10 +470,9 @@ function isiProfil(p) {
   kl.appendChild(info);
 
   var st = $('stat'); kosong(st);
-  [[p.pr.done + '/' + p.pr.total, 'PR terkumpul'], [p.hadir.hadir + '/' + p.hadir.total, 'Hadir'], [fmt(p.aktif.total), 'Poin keaktifan'], [p.positif, 'Perilaku positif']].forEach(function (x) {
+  [[p.hadir.hadir + '/' + p.hadir.total, 'Hadir'], [fmt(p.aktif.total), 'Poin keaktifan'], [p.positif, 'Perilaku positif'], [p.lencana.filter(function (x) { return x.dapat; }).length + '/' + p.lencana.length, 'Lencana']].forEach(function (x) {
     var d = el('div', 'stat'); d.appendChild(el('b', '', String(x[0]))); d.appendChild(el('span', 'mut', x[1])); st.appendChild(d);
   });
-  $('pembinaan').textContent = 'Catatan pembinaan: ' + p.pembinaan + ' kali. Rincian kejadian bisa ditanyakan langsung ke wali kelas.';
 
   var lc = $('lencana'); kosong(lc);
   p.lencana.forEach(function (x) {
@@ -490,11 +501,11 @@ function isiProfil(p) {
 
   var a = p.xpAturan, ar = $('aturanXp'); kosong(ar); ar.className = 'mut';
   var rc = p.xpRinci;
-  [['Keaktifan', rc.keaktifan, a.keaktifan + ' XP per poin'], ['PR dikumpulkan', rc.pr, a.pr + ' XP per tugas'], ['Hadir', rc.hadir, a.hadir + ' XP per hari'],
+  [['Keaktifan', rc.keaktifan, a.keaktifan + ' XP per poin'], ['Hadir', rc.hadir, a.hadir + ' XP per hari'],
    ['Perilaku positif', rc.positif, a.positif + ' XP per catatan'], ['Jurnal harian', rc.jurnal, a.jurnal + ' XP per hari sekolah'], ['Login harian', rc.login, a.login + ' XP per hari sekolah']].forEach(function (x) {
     var r2 = el('div', 'row'); r2.style.padding = '4px 0'; r2.appendChild(el('span', '', x[0] + ' (' + x[2] + ')')); r2.appendChild(el('b', '', x[1] + ' XP')); ar.appendChild(r2);
   });
-  ar.appendChild(el('div', '', 'Setiap 100 XP naik satu level. Catatan pembinaan tidak mengurangi XP.'));
+  ar.appendChild(el('div', '', 'Setiap 100 XP naik satu level.'));
 }
 
 function isiTarget(p) {
@@ -623,7 +634,8 @@ var GD = { siswa: [], misi: [] };
 function mulaiGuru() {
   document.body.classList.add('guru');
   $('login').hidden = true; $('app').hidden = true; $('nav').hidden = true; $('appGuru').hidden = false; $('navGuru').hidden = false;
-  muatRingkasan(); muatJurnalGuru(); muatIzinGuru(); muatLog(); muatAktif();
+  muatRingkasan(); muatJurnalGuru(); muatIzinGuru(); muatLog(); muatAktif(); muatIngat();
+  if (PENG) $('gKelas').textContent = 'Wali ' + PENG.kelas;
 }
 document.querySelectorAll('#navGuru button').forEach(function (b) {
   b.addEventListener('click', function () {
@@ -651,7 +663,6 @@ function muatRingkasan() {
     else if (P.jurnalBaru) w('✍️ ' + P.jurnalBaru + ' jurnal belum dibaca.');
     if (P.tigaHari.length) w('🔕 Tidak login 3 hari sekolah terakhir: ' + P.tigaHari.join(', '));
     if (d.hariSekolah && P.belumLogin.length) w('Belum login hari ini: ' + P.belumLogin.length + ' anak.');
-    if (P.prBelum.length) w('📝 PR belum lengkap: ' + P.prBelum.map(function (x) { return x.nama + ' (' + x.sisa + ')'; }).join(', '));
     if (P.tanpaTarget.length) w('🎯 Belum punya target guru: ' + P.tanpaTarget.length + ' anak.');
     if (!pb.firstChild) { pb.className = 'mut'; pb.textContent = 'Tidak ada pengingat. Semua beres.'; }
 
@@ -665,22 +676,19 @@ function muatRingkasan() {
     });
 
     var tb = $('gTabel'); kosong(tb);
-    var h = el('div', 'row2 h'); ['Siswa', 'Level/XP', 'PR', 'Login'].forEach(function (x) { h.appendChild(el('div', '', x)); }); tb.appendChild(h);
+    var h = el('div', 'row2 h'); ['Siswa', 'Level/XP', 'Perilaku', 'Login'].forEach(function (x) { h.appendChild(el('div', '', x)); }); tb.appendChild(h);
     d.siswa.forEach(function (s) {
       var r = el('div', 'row2');
-      r.appendChild(el('div', '', s.no + '. ' + s.panggilan + (s.jurnal7 ? ' ✍️' + s.jurnal7 : '') + (s.pembinaan ? ' ⚠️' + s.pembinaan : '')));
+      r.appendChild(el('div', '', s.no + '. ' + s.panggilan + (s.jurnal7 ? ' ✍️' + s.jurnal7 : '')));
       r.appendChild(el('div', '', 'L' + s.level + ' · ' + s.xp));
-      r.appendChild(el('div', '', s.pr.done + '/' + s.pr.total));
+      r.appendChild(el('div', '', '+' + s.positif + (s.pembinaan ? ' ⚠️' + s.pembinaan : '') + (s.perhatian ? ' 👁️' + s.perhatian : '')));
       r.appendChild(el('div', '', s.loginTerakhir ? tglIndo(s.loginTerakhir).replace(/ 20\d\d$/, '') : '-'));
       tb.appendChild(r);
     });
-    tb.appendChild(el('div', 'mut', '✍️ = jurnal 7 hari, ⚠️ = catatan pembinaan'));
+    tb.appendChild(el('div', 'mut', '✍️ jurnal 7 hari · +n positif · ⚠️ pelaku · 👁️ perlu perhatian'));
 
     // isi form-form
-    var chk = $('gChk'); kosong(chk);
-    d.siswa.forEach(function (s) {
-      var l = el('label'), c = el('input'); c.type = 'checkbox'; c.value = s.no; l.appendChild(c); l.appendChild(document.createTextNode(s.no + '. ' + s.panggilan)); chk.appendChild(l);
-    });
+    bangunPerilaku(d.siswa); bangunIngatChk(d.siswa);
     opsiSiswa($('tgSiswa')); isiTarget2();
     opsiSiswa($('aiAnak')); opsiSiswa($('aiUntuk'), true);
     isiMisiList();
@@ -756,22 +764,73 @@ $('formAktif').addEventListener('submit', function (ev) {
     if (d.ok) { $('akMateri').value = ''; muatAktif(); muatRingkasan(); muatLog(); }
   }).catch(function () { pesan($('msgAktif'), false, 'Gagal terhubung.'); }).then(function () { bs.forEach(function (x) { x.disabled = false; }); });
 });
-$('gPilihSemua').addEventListener('click', function () {
-  var cs = $('gChk').querySelectorAll('input'), semua = Array.prototype.every.call(cs, function (c) { return c.checked; });
+var GP = {};
+function bangunPerilaku(daftar) {
+  var box = $('gPeri'); kosong(box);
+  daftar.forEach(function (s) {
+    var r = el('div', 'pr1'); r.appendChild(el('div', 'pn', ('0' + s.no).slice(-2) + '. ' + s.panggilan));
+    var rr = el('div', 'rr');
+    PERAN.forEach(function (q) {
+      var b = el('button', 'rc ' + q[2] + (GP[s.no] === q[0] ? ' on' : ''), q[1]); b.type = 'button';
+      b.addEventListener('click', function () {
+        GP[s.no] = (GP[s.no] === q[0]) ? '' : q[0];
+        rr.querySelectorAll('.rc').forEach(function (x, i) { x.classList.toggle('on', GP[s.no] === PERAN[i][0]); });
+        hitungPeri();
+      });
+      rr.appendChild(b);
+    });
+    r.appendChild(rr); box.appendChild(r);
+  });
+  hitungPeri();
+}
+function hitungPeri() { var n = Object.keys(GP).filter(function (k) { return GP[k]; }).length; $('btnCatat').textContent = n ? 'Simpan Catatan (' + n + ' anak)' : 'Simpan Catatan'; }
+$('formCatat').addEventListener('submit', function (ev) {
+  ev.preventDefault(); var entri = [];
+  Object.keys(GP).forEach(function (k) { if (GP[k]) entri.push({ no: +k, peran: GP[k] }); });
+  var b = $('btnCatat'); b.disabled = true;
+  api('g_catat', { entri: entri, catatan: $('gcCat').value }).then(function (d) {
+    pesan($('msgCatat'), d.ok, d.pesan || 'Gagal.');
+    if (d.ok) { $('gcCat').value = ''; GP = {}; muatRingkasan(); muatLog(); }
+  }).then(function () { b.disabled = false; });
+});
+
+// pengingat
+function bangunIngatChk(daftar) {
+  var ada = {}; $('gIngatChk').querySelectorAll('input:checked').forEach(function (c) { ada[c.value] = true; });
+  var chk = $('gIngatChk'); kosong(chk);
+  daftar.forEach(function (s) {
+    var l = el('label'), c = el('input'); c.type = 'checkbox'; c.value = s.no; c.checked = !!ada[s.no];
+    l.appendChild(c); l.appendChild(document.createTextNode(s.no + '. ' + s.panggilan)); chk.appendChild(l);
+  });
+}
+$('gIngatSemua').addEventListener('click', function () {
+  var cs = $('gIngatChk').querySelectorAll('input'), semua = Array.prototype.every.call(cs, function (c) { return c.checked; });
   cs.forEach(function (c) { c.checked = !semua; });
 });
-$('formCatat').addEventListener('submit', function (ev) {
-  ev.preventDefault(); var nos = [];
-  $('gChk').querySelectorAll('input').forEach(function (c) { if (c.checked) nos.push(+c.value); });
-  var b = $('btnCatat'); b.disabled = true;
-  api('g_catat', { nos: nos, jenis: $('gcJenis').value, catatan: $('gcCat').value }).then(function (d) {
-    pesan($('msgCatat'), d.ok, d.pesan || 'Gagal.');
-    if (d.ok) { $('gcCat').value = ''; $('gChk').querySelectorAll('input').forEach(function (c) { c.checked = false; }); muatRingkasan(); muatLog(); }
+function muatIngat() {
+  api('g_ingat_list').then(function (d) {
+    if (!d.ok) return;
+    $('ambang').textContent = d.ambang;
+    var sel = $('inKat'); if (!sel.options.length) d.kategori.forEach(function (k) { var o = el('option', '', k); o.value = k; sel.appendChild(o); });
+    var box = $('gIngatList'); kosong(box);
+    if (!d.daftar.length) { box.className = 'mut'; box.textContent = 'Belum ada pengingat.'; return; }
+    d.daftar.slice(0, 30).forEach(function (x) {
+      var it = el('div', 'item'), top = el('div', 'row'); top.appendChild(el('b', '', x.no + '. ' + x.nama)); top.appendChild(el('span', 'tag', x.kategori)); it.appendChild(top);
+      it.appendChild(el('div', '', x.isi)); it.appendChild(el('div', 'mut', tglIndo(x.tanggal) + (x.selesai ? ' · sudah dibaca anak' : ''))); box.appendChild(it);
+    });
+  });
+}
+$('formIngat').addEventListener('submit', function (ev) {
+  ev.preventDefault(); var nos = []; $('gIngatChk').querySelectorAll('input:checked').forEach(function (c) { nos.push(+c.value); });
+  var b = this.querySelector('button[type=submit]'); b.disabled = true;
+  api('g_ingat', { nos: nos, kategori: $('inKat').value, isi: $('inIsiIngat').value }).then(function (d) {
+    pesan($('msgIngat'), d.ok, d.pesan || 'Gagal.');
+    if (d.ok) { $('inIsiIngat').value = ''; $('gIngatChk').querySelectorAll('input').forEach(function (c) { c.checked = false; }); muatIngat(); muatLog(); }
   }).then(function () { b.disabled = false; });
 });
 
 // kelola
-var PANEL = [['pr', 'PR'], ['info', 'Pengumuman'], ['target', 'Target & kata'], ['misi', 'Misi']];
+var PANEL = [['ingat', 'Pengingat'], ['info', 'Pengumuman'], ['target', 'Target & kata'], ['misi', 'Misi']];
 (function () {
   var pil = $('gPil');
   PANEL.forEach(function (p, i) {
@@ -789,8 +848,6 @@ function kirimForm(formId, aksi, ambil, msgId, selesai) {
     api(aksi, ambil()).then(function (d) { pesan($(msgId), d.ok, d.pesan || 'Gagal.'); if (d.ok) { selesai(); muatLog(); } }).then(function () { b.disabled = false; });
   });
 }
-kirimForm('formPr', 'g_pr', function () { return { mapel: $('prMapel').value, tugas: $('prTugas').value, batas: $('prBatas').value, link: $('prLink').value }; }, 'msgPr',
-  function () { $('prTugas').value = ''; $('prLink').value = ''; });
 kirimForm('formInfo', 'g_info', function () { return { judul: $('inJudul').value, isi: $('inIsi').value }; }, 'msgInfo', function () { $('inJudul').value = ''; $('inIsi').value = ''; });
 function isiTarget2() {
   var s = GD.siswa.filter(function (x) { return String(x.no) === $('tgSiswa').value; })[0]; if (!s) return;
@@ -865,6 +922,16 @@ function muatLog() {
     d.log.forEach(function (x) { var it = el('div', 'item'); it.appendChild(el('b', '', x.aksi)); it.appendChild(el('div', 'mut', x.waktu + (x.detail ? ' · ' + x.detail : ''))); l.appendChild(it); });
   });
 }
+
+// ---------------- pengaturan (dari tab Pengaturan di sheet)
+(function () {
+  if (API_URL.indexOf('GANTI') >= 0) return;
+  fetch(API_URL, { method: 'POST', body: JSON.stringify({ aksi: 'pengaturan' }) }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.ok) return; PENG = d.pengaturan;
+    $('loginKelas').textContent = PENG.kelas; $('loginSub').textContent = 'Dunia Petualang · ' + PENG.sekolah + ' · ' + PENG.tahun;
+    document.title = PENG.kelas + ' – ' + PENG.sekolah; if (!$('appGuru').hidden) $('gKelas').textContent = 'Wali ' + PENG.kelas;
+  }).catch(function () {});
+})();
 
 // ---------------- sesi tersimpan
 (function () {
