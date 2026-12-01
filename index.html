@@ -165,6 +165,17 @@
     </div>
 
     <div class="gtab" id="g-catat">
+      <form class="card" id="formAktif">
+        <h2>🙋 Poin Keaktifan Hari Ini</h2>
+        <label style="margin-top:0" for="akMapel">Mata pelajaran</label>
+        <select id="akMapel"></select>
+        <label for="akMateri">Materi pelajaran</label>
+        <input id="akMateri" maxlength="120" placeholder="Ketik materi hari ini...">
+        <div id="akTop" class="warn" style="margin-top:12px" hidden></div>
+        <div class="grid" id="akGrid" style="margin-top:12px"></div>
+        <button class="btn" id="btnAktif" type="submit">Simpan Rekap Keaktifan</button>
+        <div id="msgAktif" hidden></div>
+      </form>
       <form class="card" id="formCatat">
         <h2>📝 Catat Perilaku</h2>
         <label style="margin-top:0">Siswa <button type="button" class="keluar" id="gPilihSemua">pilih/kosongkan semua</button></label>
@@ -549,7 +560,7 @@ $('formGuru').addEventListener('submit', function (ev) {
 var GD = { siswa: [], misi: [] };
 function mulaiGuru() {
   $('login').hidden = true; $('app').hidden = true; $('nav').hidden = true; $('appGuru').hidden = false; $('navGuru').hidden = false;
-  muatRingkasan(); muatJurnalGuru(); muatIzinGuru(); muatLog();
+  muatRingkasan(); muatJurnalGuru(); muatIzinGuru(); muatLog(); muatAktif();
 }
 document.querySelectorAll('#navGuru button').forEach(function (b) {
   b.addEventListener('click', function () {
@@ -646,6 +657,45 @@ function muatIzinGuru() {
 }
 
 // catat perilaku
+
+// poin keaktifan
+var AK = { nilai: {}, hadir: false };
+function muatAktif() {
+  api('g_aktif').then(function (d) {
+    if (!d.ok) return;
+    var sel = $('akMapel'), lama = sel.value; kosong(sel);
+    var o0 = el('option', '', '-- Pilih Mapel --'); o0.value = ''; sel.appendChild(o0);
+    d.mapel.concat(['Kehadiran']).forEach(function (m) { var o = el('option', '', m); o.value = m; sel.appendChild(o); });
+    sel.value = lama;
+    var top = d.siswa.slice().sort(function (a, b) { return b.total - a.total; }).slice(0, 5).filter(function (x) { return x.total > 0; });
+    var tb = $('akTop'); kosong(tb);
+    if (top.length) { tb.hidden = false; tb.appendChild(el('b', '', '🏆 Top siswa teraktif (kumulatif)')); 
+      var r = el('div'); r.style.marginTop = '6px';
+      top.forEach(function (x, i) { var t = el('span', 'tag', (['🥇', '🥈', '🥉'][i] || '#' + (i + 1)) + ' ' + x.panggilan + ' (' + fmt(x.total) + ' poin)'); t.style.cssText = 'margin:0 6px 6px 0;background:#fff'; r.appendChild(t); });
+      tb.appendChild(r); } else tb.hidden = true;
+    var gr = $('akGrid'); kosong(gr); AK.nilai = {};
+    d.siswa.forEach(function (s) {
+      AK.nilai[s.no] = 0;
+      var c = el('div', 'stat'), nm = el('b', '', ('0' + s.no).slice(-2) + '. ' + s.panggilan); nm.style.cssText = 'font-size:.9rem;color:var(--ink)'; c.appendChild(nm);
+      c.appendChild(el('span', 'mut', 'Total: ' + fmt(s.total) + ' poin'));
+      var row = el('div', 'row'); row.style.cssText = 'justify-content:center;gap:10px;margin-top:6px';
+      var kurang = el('button', 'btn kecil', '−'), isi = el('span', 'angka', '0'), tambah = el('button', 'btn kecil', '+');
+      kurang.type = tambah.type = 'button'; kurang.style.background = '#e74c3c';
+      function ubah(dlt) { var mx = AK.hadir ? 1 : 20, v = Math.max(0, Math.min(mx, AK.nilai[s.no] + dlt)); AK.nilai[s.no] = v; isi.textContent = v; }
+      kurang.addEventListener('click', function () { ubah(-1); }); tambah.addEventListener('click', function () { ubah(1); });
+      c._reset = function () { AK.nilai[s.no] = 0; isi.textContent = '0'; };
+      row.appendChild(kurang); row.appendChild(isi); row.appendChild(tambah); c.appendChild(row); gr.appendChild(c);
+    });
+  });
+}
+$('akMapel').addEventListener('change', function () { AK.hadir = this.value === 'Kehadiran'; if (AK.hadir && !$('akMateri').value) $('akMateri').value = 'kehadiran'; });
+$('formAktif').addEventListener('submit', function (ev) {
+  ev.preventDefault(); var b = $('btnAktif'); b.disabled = true;
+  api('g_aktif_simpan', { mapel: $('akMapel').value, materi: $('akMateri').value, nilai: AK.nilai }).then(function (d) {
+    pesan($('msgAktif'), d.ok, d.pesan || 'Gagal.');
+    if (d.ok) { $('akMateri').value = ''; muatAktif(); muatRingkasan(); muatLog(); }
+  }).catch(function () { pesan($('msgAktif'), false, 'Gagal terhubung.'); }).then(function () { b.disabled = false; });
+});
 $('gPilihSemua').addEventListener('click', function () {
   var cs = $('gChk').querySelectorAll('input'), semua = Array.prototype.every.call(cs, function (c) { return c.checked; });
   cs.forEach(function (c) { c.checked = !semua; });
