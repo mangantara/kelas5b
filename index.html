@@ -3,125 +3,419 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cek Nilai SAS Kelas 5B – SDN 9 Padangsambian</title>
+<title>Kelas 5B – SD Negeri 9 Padangsambian</title>
 <style>
-  :root{--bg:#f4f6fb;--card:#fff;--ink:#1c2340;--mut:#6b7390;--pri:#2f5bea;--line:#e3e7f2;--ok:#1f9d63}
+  :root{--bg:#f4f6fb;--card:#fff;--ink:#1c2340;--mut:#6b7390;--pri:#2f5bea;--line:#e3e7f2;--soft:#eef2ff;--ok:#1f9d63;--gold:#f2a900}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
-  .wrap{max-width:520px;margin:0 auto;padding:20px 16px 40px}
-  header{text-align:center;margin:8px 0 18px}
-  header h1{font-size:1.35rem;margin:0 0 4px}
-  header p{margin:0;color:var(--mut);font-size:.92rem}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(20,30,70,.05)}
-  label{display:block;font-weight:600;margin-bottom:8px}
-  input{width:100%;font-size:1rem;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;outline:none}
-  input:focus{border-color:var(--pri)}
-  button{width:100%;margin-top:12px;padding:13px;font-size:1rem;font-weight:600;color:#fff;background:var(--pri);border:0;border-radius:12px;cursor:pointer}
-  button:disabled{opacity:.6}
-  .hint{color:var(--mut);font-size:.82rem;margin-top:10px}
-  .err{margin-top:14px;padding:12px;border-radius:12px;background:#fff1f0;color:#a8261b;font-size:.92rem}
-  #hasil{margin-top:18px}
-  .nama{font-size:1.1rem;font-weight:700;margin:0 0 2px}
-  .sub{color:var(--mut);font-size:.85rem;margin:0 0 14px}
-  .row{padding:12px 0;border-top:1px solid var(--line)}
-  .row:first-of-type{border-top:0}
-  .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-  .mapel{font-weight:600}
-  .angka{font-weight:700;font-size:1.15rem}
-  .kosong{color:var(--mut);font-size:.9rem;font-style:italic}
-  .bar{height:8px;background:var(--line);border-radius:99px;margin-top:8px;overflow:hidden}
+  .wrap{max-width:560px;margin:0 auto;padding:14px 14px 96px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,30,70,.05)}
+  h1{font-size:1.3rem;margin:0 0 2px} h2{font-size:1.02rem;margin:0 0 10px}
+  .mut{color:var(--mut);font-size:.85rem} .center{text-align:center}
+  label{display:block;font-weight:600;margin:12px 0 6px}
+  input,textarea,select{width:100%;font:inherit;font-size:1rem;padding:12px 13px;border:1.5px solid var(--line);border-radius:12px;outline:none;background:#fff;color:var(--ink)}
+  textarea{min-height:84px;resize:vertical}
+  input:focus,textarea:focus,select:focus{border-color:var(--pri)}
+  .btn{width:100%;margin-top:12px;padding:13px;font-size:1rem;font-weight:600;color:#fff;background:var(--pri);border:0;border-radius:12px;cursor:pointer}
+  .btn.sec{background:#fff;color:var(--pri);border:1.5px solid var(--pri)}
+  .btn.kecil{width:auto;margin:0;padding:8px 14px;font-size:.88rem}
+  .btn:disabled{opacity:.6}
+  .err{margin-top:12px;padding:12px;border-radius:12px;background:#fff1f0;color:#a8261b;font-size:.92rem}
+  .ok{margin-top:12px;padding:12px;border-radius:12px;background:#ecfaf3;color:#12724a;font-size:.92rem}
+  header.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 12px}
+  .pil{display:inline-block;background:var(--soft);color:var(--pri);border-radius:99px;padding:3px 11px;font-size:.8rem;font-weight:700}
+  .keluar{border:0;background:none;color:var(--mut);font-size:.85rem;cursor:pointer}
+  nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  nav button{flex:1;border:0;background:none;padding:10px 2px;font-size:.74rem;color:var(--mut);cursor:pointer}
+  nav button.on{color:var(--pri);font-weight:700}
+  .tab{display:none}.tab.on{display:block}
+  .item{padding:11px 0;border-top:1px solid var(--line)} .item:first-of-type{border-top:0}
+  .tag{display:inline-block;background:var(--soft);color:var(--pri);border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:600}
+  .bar{height:9px;background:var(--line);border-radius:99px;margin-top:7px;overflow:hidden}
   .bar i{display:block;height:100%;background:var(--pri);border-radius:99px}
-  .rata{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:14px;border-radius:12px;background:#eef2ff}
-  .rata b{font-size:1.4rem;color:var(--pri)}
-  footer{text-align:center;color:var(--mut);font-size:.78rem;margin-top:22px}
+  .bar.emas i{background:var(--gold)}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .angka{font-weight:700;font-size:1.1rem}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:var(--soft);border-radius:12px;padding:11px;text-align:center}
+  .stat b{display:block;font-size:1.25rem;color:var(--pri)}
+  .lencana{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .lc{border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-size:.78rem}
+  .lc .i{font-size:1.6rem;display:block}
+  .lc.kunci{opacity:.45;filter:grayscale(1)}
+  .lc b{display:block;font-size:.8rem} .lc span.t{color:var(--gold);font-weight:700}
+  .jam{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:.93rem}
+  .jam:first-of-type{border-top:0} .jam .w{min-width:98px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .jam.ist .k{color:var(--mut);font-style:italic}
+  .pills{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+  .pills button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 13px;font-size:.85rem;cursor:pointer}
+  .pills button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+  a.link{display:inline-block;margin-top:8px;background:var(--pri);color:#fff;text-decoration:none;border-radius:10px;padding:8px 14px;font-size:.88rem;font-weight:600}
+  details{margin-top:8px} summary{cursor:pointer;color:var(--pri);font-size:.9rem}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#1c2340;color:#fff;border-radius:99px;padding:10px 18px;font-size:.9rem;z-index:9;max-width:90%;text-align:center}
+  svg text{font-family:inherit}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>Cek Nilai SAS</h1>
-    <p>Kelas 5B · SD Negeri 9 Padangsambian<br>Semester 1 · 2026/2027</p>
-  </header>
 
-  <form class="card" id="form" autocomplete="off">
-    <label for="nama">Nama lengkap anak</label>
-    <input id="nama" type="text" placeholder="Ketik nama lengkap sesuai daftar kelas" required>
-    <button id="btn" type="submit">Lihat Nilai</button>
-    <div class="hint">Yang tampil hanya nilai anak Bapak/Ibu. Nama harus lengkap seperti di daftar kelas.</div>
-    <div id="err" class="err" hidden></div>
-  </form>
+  <!-- LOGIN -->
+  <section id="login">
+    <div class="center" style="margin:18px 0 14px"><h1>Kelas 5B</h1><div class="mut">SD Negeri 9 Padangsambian · 2026/2027</div></div>
+    <form class="card" id="formMasuk" autocomplete="off">
+      <h2>Masuk</h2>
+      <label for="nama" style="margin-top:0">Nama lengkap anak</label>
+      <input id="nama" type="text" placeholder="Sesuai daftar kelas" required>
+      <label for="lahir">Tanggal lahir anak</label>
+      <input id="lahir" type="date" required>
+      <button class="btn" id="btnMasuk" type="submit">Masuk</button>
+      <div class="mut" style="margin-top:10px">Hanya data anak Bapak/Ibu yang tampil. Nama dan tanggal lahir harus cocok dengan data sekolah.</div>
+      <div id="errMasuk" class="err" hidden></div>
+    </form>
+  </section>
 
-  <div id="hasil" class="card" hidden></div>
+  <!-- APLIKASI -->
+  <section id="app" hidden>
+    <header class="top"><div><b id="sapa"></b><div class="mut" id="subSapa"></div></div><div><span class="pil" id="pilLevel"></span> <button class="keluar" id="btnKeluar">Keluar</button></div></header>
 
-  <footer>Nilai diperbarui otomatis saat wali kelas memperbarui data.</footer>
+    <div class="tab on" id="t-beranda">
+      <div id="misi"></div>
+      <div class="card"><h2>📢 Pengumuman</h2><div id="pengumuman" class="mut">Memuat…</div></div>
+      <div class="card"><h2>📝 PR &amp; Tugas</h2><div id="pr" class="mut">Memuat…</div></div>
+    </div>
+
+    <div class="tab" id="t-profil">
+      <div class="card" id="kartuLevel"></div>
+      <div class="card"><h2>Ringkasan</h2><div class="grid" id="stat"></div><div class="mut" id="pembinaan" style="margin-top:10px"></div></div>
+      <div class="card"><h2>🏅 Lencana</h2><div class="lencana" id="lencana"></div></div>
+      <div class="card"><h2>🎯 Target</h2><div id="target"></div></div>
+      <div class="card"><h2>📊 Nilai SAS</h2><div id="sas" class="mut">Memuat…</div></div>
+      <div class="card"><h2>📈 Perkembangan Nilai</h2><div id="ulangan" class="mut">Memuat…</div></div>
+      <div class="card"><h2>Ekstrakurikuler</h2><div id="ekskul"></div></div>
+      <div class="card"><h2>Cara XP dihitung</h2><div id="aturanXp" class="mut"></div></div>
+    </div>
+
+    <div class="tab" id="t-jurnal">
+      <form class="card" id="formJurnal">
+        <h2>✍️ Jurnal Hari Ini</h2>
+        <div class="mut" id="petunjukJurnal"></div>
+        <label for="jMateri">1. Hari ini aku belajar apa? <span class="mut">(+10 XP)</span></label>
+        <textarea id="jMateri" placeholder="Tulis materi yang kamu ingat…"></textarea>
+        <div class="mut" id="hitung">0 huruf</div>
+        <label for="jSuka">2. Yang aku sukai hari ini <span class="mut">(opsional)</span></label>
+        <textarea id="jSuka"></textarea>
+        <label for="jTidak">3. Yang kurang aku sukai hari ini <span class="mut">(opsional)</span></label>
+        <textarea id="jTidak"></textarea>
+        <label for="jSaran">4. Saran atau kritik untuk guru <span class="mut">(opsional)</span></label>
+        <textarea id="jSaran"></textarea>
+        <button class="btn" id="btnJurnal" type="submit">Simpan Jurnal</button>
+        <div id="msgJurnal" hidden></div>
+        <div class="mut" style="margin-top:10px">Jurnal hanya dibaca wali kelas. Karena akun bisa dibuka bersama orang tua, ceritakan hal yang sangat pribadi langsung ke guru.</div>
+      </form>
+      <div class="card"><h2>Riwayat 7 hari</h2><div id="riwayatJurnal" class="mut">Belum ada.</div></div>
+    </div>
+
+    <div class="tab" id="t-jadwal">
+      <div class="card"><h2>🗓️ Jadwal Pelajaran</h2><div class="pills" id="pil"></div><div id="jadwal" class="mut">Memuat…</div></div>
+    </div>
+
+    <div class="tab" id="t-izin">
+      <form class="card" id="formIzin">
+        <h2>📨 Izin Tidak Masuk</h2>
+        <label for="izJenis" style="margin-top:0">Jenis</label>
+        <select id="izJenis"><option value="Sakit">Sakit</option><option value="Izin">Izin</option></select>
+        <label for="izTgl">Untuk tanggal</label>
+        <input id="izTgl" type="date">
+        <label for="izKet">Keterangan</label>
+        <textarea id="izKet" placeholder="Contoh: demam, istirahat di rumah"></textarea>
+        <button class="btn" id="btnIzin" type="submit">Kirim ke Wali Kelas</button>
+        <div id="msgIzin" hidden></div>
+      </form>
+    </div>
+  </section>
 </div>
+
+<nav id="nav" hidden>
+  <button data-t="beranda" class="on">🏠<br>Beranda</button>
+  <button data-t="profil">👤<br>Profil</button>
+  <button data-t="jurnal">✍️<br>Jurnal</button>
+  <button data-t="jadwal">🗓️<br>Jadwal</button>
+  <button data-t="izin">📨<br>Izin</button>
+</nav>
 
 <script>
 // GANTI dengan URL aplikasi web Apps Script (berakhiran /exec)
-var API_URL = 'GANTI_DENGAN_URL_APPS_SCRIPT';
+var API_URL = 'https://script.google.com/macros/s/AKfycbxbzocmjwwAEaWv7nJ6hnPqUaxwXztjXu5wmtqzyaHGmsp_02wo67GI3Q32iZILvMgTPQ/exec';
 
-var form = document.getElementById('form');
-var inp = document.getElementById('nama');
-var btn = document.getElementById('btn');
-var err = document.getElementById('err');
-var hasil = document.getElementById('hasil');
+var token = '', DATA = { profil: null, info: null };
+var HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+var BULAN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+var $ = function (id) { return document.getElementById(id); };
 
-function el(tag, cls, text) {
-  var e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function kosong(node) { while (node.firstChild) node.removeChild(node.firstChild); node.className = ''; }
 function fmt(n) { return String(n).replace('.', ','); }
+function tglIndo(s) { if (!s) return ''; var p = s.split('-'); return +p[2] + ' ' + BULAN[+p[1] - 1] + ' ' + p[0]; }
+function hariIniStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function simpanToken(t) { try { sessionStorage.setItem('k5b', t); } catch (e) {} }
+function ambilToken() { try { return sessionStorage.getItem('k5b') || ''; } catch (e) { return ''; } }
+function toast(t) { var x = el('div', 'toast', t); document.body.appendChild(x); setTimeout(function () { x.remove(); }, 3200); }
+function pesan(node, ok, t) { node.hidden = false; node.className = ok ? 'ok' : 'err'; node.textContent = t; }
 
-form.addEventListener('submit', function (ev) {
-  ev.preventDefault();
-  err.hidden = true; hasil.hidden = true;
-  var nama = inp.value.trim();
-  if (nama.split(/\s+/).length < 2) { tampilErr('Isi nama lengkap anak (minimal dua kata).'); return; }
-  btn.disabled = true; btn.textContent = 'Memuat…';
-  fetch(API_URL + '?nama=' + encodeURIComponent(nama))
+function api(aksi, data) {
+  var body = Object.assign({ aksi: aksi, token: token }, data || {});
+  return fetch(API_URL, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); })
+    .then(function (d) { if (d && d.kadaluarsa) { keluarLokal('Sesi habis. Silakan masuk lagi.'); throw new Error('kadaluarsa'); } return d; });
+}
+
+// ---------------- masuk / keluar
+$('formMasuk').addEventListener('submit', function (ev) {
+  ev.preventDefault(); $('errMasuk').hidden = true;
+  var nama = $('nama').value.trim(), lahir = $('lahir').value;
+  if (nama.split(/\s+/).length < 2) return pesan($('errMasuk'), false, 'Isi nama lengkap anak (minimal dua kata).');
+  if (!lahir) return pesan($('errMasuk'), false, 'Isi tanggal lahir anak.');
+  var b = $('btnMasuk'); b.disabled = true; b.textContent = 'Memuat…';
+  fetch(API_URL, { method: 'POST', body: JSON.stringify({ aksi: 'masuk', nama: nama, lahir: lahir }) })
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      if (!d.ok) { tampilErr(d.pesan === 'Nama tidak ditemukan.'
-        ? 'Nama tidak ditemukan. Pastikan nama lengkap sesuai daftar kelas.' : d.pesan); return; }
-      render(d);
+      if (!d.ok) return pesan($('errMasuk'), false, d.pesan || 'Gagal masuk.');
+      token = d.token; simpanToken(token);
+      mulaiApp(d.xpBaru ? '+' + d.xpBaru + ' XP login hari ini!' : '');
     })
-    .catch(function () { tampilErr('Gagal memuat data. Coba lagi beberapa saat.'); })
-    .then(function () { btn.disabled = false; btn.textContent = 'Lihat Nilai'; });
+    .catch(function () { pesan($('errMasuk'), false, 'Gagal terhubung. Coba lagi beberapa saat.'); })
+    .then(function () { b.disabled = false; b.textContent = 'Masuk'; });
 });
 
-function tampilErr(t) { err.textContent = t; err.hidden = false; }
-
-function render(d) {
-  hasil.textContent = '';
-  hasil.appendChild(el('p', 'nama', d.nama));
-  hasil.appendChild(el('p', 'sub', 'Nilai Sumatif Akhir Semester'));
-  d.nilai.forEach(function (x) {
-    var row = el('div', 'row');
-    var top = el('div', 'top');
-    top.appendChild(el('span', 'mapel', x.mapel));
-    if (x.nilai === null) {
-      top.appendChild(el('span', 'kosong', 'Belum ada nilai'));
-      row.appendChild(top);
-    } else {
-      top.appendChild(el('span', 'angka', fmt(x.nilai)));
-      row.appendChild(top);
-      var bar = el('div', 'bar'), i = el('i');
-      i.style.width = Math.max(0, Math.min(100, x.nilai)) + '%';
-      bar.appendChild(i); row.appendChild(bar);
-    }
-    hasil.appendChild(row);
-  });
-  if (d.rata !== null) {
-    var r = el('div', 'rata');
-    r.appendChild(el('span', '', 'Rata-rata (mapel yang sudah ada nilai)'));
-    r.appendChild(el('b', '', fmt(d.rata)));
-    hasil.appendChild(r);
-  }
-  hasil.hidden = false;
-  hasil.scrollIntoView({ behavior: 'smooth', block: 'start' });
+$('btnKeluar').addEventListener('click', function () {
+  api('keluar').catch(function () {}).then(function () { keluarLokal(''); });
+});
+function keluarLokal(msg) {
+  token = ''; simpanToken(''); DATA = { profil: null, info: null };
+  $('app').hidden = true; $('nav').hidden = true; $('login').hidden = false;
+  $('formMasuk').reset(); if (msg) pesan($('errMasuk'), false, msg);
 }
+
+function mulaiApp(pesanXp) {
+  $('login').hidden = true; $('app').hidden = false; $('nav').hidden = false;
+  $('izTgl').value = hariIniStr();
+  Promise.all([api('beranda'), api('profil')]).then(function (h) {
+    if (!h[0].ok || !h[1].ok) { keluarLokal(h[0].pesan || h[1].pesan || 'Gagal memuat.'); return; }
+    DATA.info = h[0].info; DATA.profil = h[1].profil;
+    isiBeranda(h[0]); isiProfil(DATA.profil); isiJadwal(DATA.info.jadwal); isiJurnal(DATA.profil);
+    if (pesanXp) toast(pesanXp);
+  }).catch(function () {});
+}
+
+// ---------------- menu bawah
+document.querySelectorAll('nav button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('nav button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.querySelectorAll('.tab').forEach(function (s) { s.classList.toggle('on', s.id === 't-' + b.dataset.t); });
+    window.scrollTo(0, 0);
+  });
+});
+
+// ---------------- beranda
+function isiBeranda(h) {
+  var misi = $('misi'); kosong(misi);
+  (h.misi || []).forEach(function (m) {
+    var c = el('div', 'card');
+    c.appendChild(el('h2', '', '🚩 Misi Kelas'));
+    c.appendChild(el('div', '', m.judul));
+    var bar = el('div', 'bar emas'), i = el('i'); i.style.width = (m.target ? Math.min(100, m.progres / m.target * 100) : 0) + '%'; bar.appendChild(i); c.appendChild(bar);
+    c.appendChild(el('div', 'mut', fmt(m.progres) + ' dari ' + fmt(m.target) + (m.selesai ? ' · Selesai! 🎉' : '')));
+    if (m.hadiah) c.appendChild(el('div', 'mut', 'Hadiah kelas: ' + m.hadiah));
+    misi.appendChild(c);
+  });
+  var pg = $('pengumuman'), list = h.info.pengumuman || [];
+  kosong(pg);
+  if (!list.length) { pg.className = 'mut'; pg.textContent = 'Belum ada pengumuman.'; }
+  list.slice(0, 5).forEach(function (x) {
+    var it = el('div', 'item'); it.appendChild(el('b', '', x.judul || 'Pengumuman'));
+    it.appendChild(el('div', 'mut', tglIndo(x.tanggal)));
+    if (x.isi) { var p = el('div', '', x.isi); p.style.whiteSpace = 'pre-line'; p.style.marginTop = '4px'; it.appendChild(p); }
+    pg.appendChild(it);
+  });
+  var pr = $('pr'), lp = h.info.pr || []; kosong(pr);
+  if (!lp.length) { pr.className = 'mut'; pr.textContent = 'Belum ada PR/tugas.'; }
+  lp.slice(0, 10).forEach(function (x) {
+    var it = el('div', 'item'); it.appendChild(el('span', 'tag', x.mapel || 'Tugas'));
+    var t = el('div', '', x.tugas); t.style.marginTop = '5px'; t.style.whiteSpace = 'pre-line'; it.appendChild(t);
+    var m = x.tanggal ? 'Diberikan ' + tglIndo(x.tanggal) : ''; if (x.batas) m += (m ? ' · ' : '') + 'Dikumpulkan ' + tglIndo(x.batas);
+    if (m) it.appendChild(el('div', 'mut', m));
+    if (/^https?:\/\//i.test(x.link)) { var a = el('a', 'link', 'Kumpulkan'); a.href = x.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; it.appendChild(a); }
+    pr.appendChild(it);
+  });
+}
+
+// ---------------- profil
+function isiProfil(p) {
+  $('sapa').textContent = 'Halo, ' + p.nama.split(' ')[0] + '!';
+  $('subSapa').textContent = p.gelar + ' · ' + p.xp + ' XP';
+  $('pilLevel').textContent = 'Level ' + p.level;
+
+  var kl = $('kartuLevel'); kosong(kl);
+  var r = el('div', 'row'); r.appendChild(el('b', '', p.gelar)); r.appendChild(el('span', 'pil', 'Level ' + p.level)); kl.appendChild(r);
+  var bar = el('div', 'bar emas'), i = el('i'); i.style.width = (p.xpLevel / p.xpPerLevel * 100) + '%'; bar.appendChild(i); kl.appendChild(bar);
+  kl.appendChild(el('div', 'mut', (p.xpPerLevel - p.xpLevel) + ' XP lagi menuju Level ' + (p.level + 1) + ' · total ' + p.xp + ' XP'));
+  kl.appendChild(el('div', 'mut', '🔑 Login beruntun ' + p.rentetanLogin + ' hari sekolah · 🗣️ Jurnal beruntun ' + p.rentetanJurnal + ' hari sekolah'));
+
+  var st = $('stat'); kosong(st);
+  [[p.pr.done + '/' + p.pr.total, 'PR terkumpul'], [p.hadir.hadir + '/' + p.hadir.total, 'Hadir'], [fmt(p.aktif.total), 'Poin keaktifan'], [p.positif, 'Perilaku positif']].forEach(function (x) {
+    var d = el('div', 'stat'); d.appendChild(el('b', '', String(x[0]))); d.appendChild(el('span', 'mut', x[1])); st.appendChild(d);
+  });
+  $('pembinaan').textContent = 'Catatan pembinaan: ' + p.pembinaan + ' kali. Rincian kejadian bisa ditanyakan langsung ke wali kelas.';
+
+  var lc = $('lencana'); kosong(lc);
+  p.lencana.forEach(function (x) {
+    var d = el('div', 'lc' + (x.dapat ? '' : ' kunci')); d.appendChild(el('span', 'i', x.ikon)); d.appendChild(el('b', '', x.judul));
+    if (x.dapat && x.tingkat) d.appendChild(el('span', 't', x.tingkat)); else if (!x.dapat) d.appendChild(el('span', 'mut', x.cara));
+    lc.appendChild(d);
+  });
+
+  isiTarget(p);
+
+  var sas = $('sas'); kosong(sas);
+  if (!p.nilai.length) { sas.className = 'mut'; sas.textContent = 'Nilai belum tersedia.'; }
+  p.nilai.forEach(function (x) {
+    var it = el('div', 'item'), top = el('div', 'row'); top.appendChild(el('b', '', x.mapel));
+    if (x.nilai === null) { top.appendChild(el('span', 'mut', 'Belum ada nilai')); it.appendChild(top); }
+    else { top.appendChild(el('span', 'angka', fmt(x.nilai))); it.appendChild(top); var b = el('div', 'bar'), q = el('i'); q.style.width = Math.max(0, Math.min(100, x.nilai)) + '%'; b.appendChild(q); it.appendChild(b); }
+    sas.appendChild(it);
+  });
+  if (p.rata !== null) { var rt = el('div', 'row'); rt.style.cssText = 'margin-top:8px;padding:12px;border-radius:12px;background:#eef2ff'; rt.appendChild(el('span', '', 'Rata-rata (mapel yang sudah ada nilai)')); var bb = el('b', '', fmt(p.rata)); bb.style.cssText = 'font-size:1.3rem;color:#2f5bea'; rt.appendChild(bb); sas.appendChild(rt); }
+
+  isiGrafik(p);
+
+  var ek = $('ekskul'); kosong(ek);
+  if (!p.ekskul.length) { ek.className = 'mut'; ek.textContent = 'Belum ada data.'; }
+  p.ekskul.forEach(function (x) { var t = el('span', 'tag', x); t.style.margin = '0 6px 6px 0'; ek.appendChild(t); });
+
+  var a = p.xpAturan, ar = $('aturanXp'); kosong(ar); ar.className = 'mut';
+  var rc = p.xpRinci;
+  [['Keaktifan', rc.keaktifan, a.keaktifan + ' XP per poin'], ['PR dikumpulkan', rc.pr, a.pr + ' XP per tugas'], ['Hadir', rc.hadir, a.hadir + ' XP per hari'],
+   ['Perilaku positif', rc.positif, a.positif + ' XP per catatan'], ['Jurnal harian', rc.jurnal, a.jurnal + ' XP per hari sekolah'], ['Login harian', rc.login, a.login + ' XP per hari sekolah']].forEach(function (x) {
+    var r2 = el('div', 'row'); r2.style.padding = '4px 0'; r2.appendChild(el('span', '', x[0] + ' (' + x[2] + ')')); r2.appendChild(el('b', '', x[1] + ' XP')); ar.appendChild(r2);
+  });
+  ar.appendChild(el('div', '', 'Setiap 100 XP naik satu level. Catatan pembinaan tidak mengurangi XP.'));
+}
+
+function isiTarget(p) {
+  var t = $('target'); kosong(t);
+  if (p.targetGuru) { var g = el('div', 'item'); g.appendChild(el('b', '', 'Target dari guru')); g.appendChild(el('div', '', p.targetGuru)); if (p.tercapaiGuru) g.appendChild(el('div', 'mut', 'Status: ' + p.tercapaiGuru)); t.appendChild(g); }
+  if (p.kata) { var k = el('div', 'item'); k.appendChild(el('b', '', 'Kata guru')); var kk = el('div', '', p.kata); kk.style.whiteSpace = 'pre-line'; k.appendChild(kk); t.appendChild(k); }
+  var s = el('div', 'item'); s.appendChild(el('b', '', 'Targetku'));
+  if (p.targetSaya) {
+    s.appendChild(el('div', '', p.targetSaya.teks));
+    s.appendChild(el('div', 'mut', 'Dibuat ' + tglIndo(p.targetSaya.tanggal) + (p.targetSaya.tercapai ? ' · Tercapai: ' + p.targetSaya.tercapai : '')));
+    var row = el('div', 'row'); row.style.cssText = 'justify-content:flex-start;gap:8px;margin-top:8px';
+    ['Ya', 'Belum'].forEach(function (v) {
+      var b = el('button', 'btn sec kecil', v === 'Ya' ? 'Sudah tercapai' : 'Belum tercapai'); b.type = 'button';
+      b.addEventListener('click', function () { api('target_nilai', { tercapai: v }).then(function (d) { toast(d.pesan || 'Tersimpan'); if (d.ok) { DATA.profil.targetSaya.tercapai = v; isiTarget(DATA.profil); } }); });
+      row.appendChild(b);
+    });
+    s.appendChild(row);
+  }
+  var inp = el('input'); inp.placeholder = 'Tulis target barumu minggu ini'; inp.maxLength = 200; inp.style.marginTop = '10px'; s.appendChild(inp);
+  var bt = el('button', 'btn', p.targetSaya ? 'Ganti target' : 'Simpan target'); bt.type = 'button';
+  bt.addEventListener('click', function () {
+    bt.disabled = true;
+    api('target_baru', { teks: inp.value }).then(function (d) {
+      toast(d.pesan || ''); if (d.ok) { DATA.profil.targetSaya = { teks: inp.value.trim(), tercapai: '', tanggal: hariIniStr() }; isiTarget(DATA.profil); }
+    }).then(function () { bt.disabled = false; });
+  });
+  s.appendChild(bt); t.appendChild(s);
+}
+
+// grafik garis: ulangan harian per mapel + titik SAS
+function isiGrafik(p) {
+  var box = $('ulangan'); kosong(box);
+  if (!p.ulangan.length) { box.className = 'mut'; box.textContent = 'Belum ada nilai ulangan harian.'; return; }
+  var sasMap = {}; p.nilai.forEach(function (x) { sasMap[x.mapel.toLowerCase()] = x.nilai; });
+  p.ulangan.forEach(function (u) {
+    var pts = u.titik.filter(function (q) { return q.nilai !== null; }).map(function (q) { return { l: q.label.replace(/^bab\s*/i, 'B'), v: q.nilai, sas: false }; });
+    var s = sasMap[u.mapel.toLowerCase()]; if (s !== undefined && s !== null) pts.push({ l: 'SAS', v: s, sas: true });
+    var w = 300, h = 120, L = 28, R = 12, T = 12, B = 22, n = pts.length;
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.setAttribute('width', '100%');
+    function X(i) { return n === 1 ? (L + (w - L - R) / 2) : L + i * (w - L - R) / (n - 1); }
+    function Y(v) { return T + (100 - Math.max(0, Math.min(100, v))) * (h - T - B) / 100; }
+    [0, 50, 100].forEach(function (g) {
+      var ln = document.createElementNS(NS, 'line'); ln.setAttribute('x1', L); ln.setAttribute('x2', w - R); ln.setAttribute('y1', Y(g)); ln.setAttribute('y2', Y(g)); ln.setAttribute('stroke', '#e3e7f2'); svg.appendChild(ln);
+      var tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', 2); tx.setAttribute('y', Y(g) + 3); tx.setAttribute('font-size', '9'); tx.setAttribute('fill', '#6b7390'); tx.textContent = g; svg.appendChild(tx);
+    });
+    if (n > 1) { var pl = document.createElementNS(NS, 'polyline'); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', '#2f5bea'); pl.setAttribute('stroke-width', '2');
+      pl.setAttribute('points', pts.map(function (q, i) { return X(i) + ',' + Y(q.v); }).join(' ')); svg.appendChild(pl); }
+    pts.forEach(function (q, i) {
+      var c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', X(i)); c.setAttribute('cy', Y(q.v)); c.setAttribute('r', 4); c.setAttribute('fill', q.sas ? '#f2a900' : '#2f5bea'); svg.appendChild(c);
+      var v = document.createElementNS(NS, 'text'); v.setAttribute('x', X(i)); v.setAttribute('y', Y(q.v) - 7); v.setAttribute('font-size', '10'); v.setAttribute('text-anchor', 'middle'); v.setAttribute('fill', '#1c2340'); v.textContent = Math.round(q.v); svg.appendChild(v);
+      var lb = document.createElementNS(NS, 'text'); lb.setAttribute('x', X(i)); lb.setAttribute('y', h - 6); lb.setAttribute('font-size', '10'); lb.setAttribute('text-anchor', 'middle'); lb.setAttribute('fill', '#6b7390'); lb.textContent = q.l; svg.appendChild(lb);
+    });
+    var it = el('div', 'item'); it.appendChild(el('b', '', u.mapel)); it.appendChild(svg); box.appendChild(it);
+  });
+  box.appendChild(el('div', 'mut', 'B = Bab ulangan harian. Titik kuning = nilai SAS.'));
+}
+
+// ---------------- jadwal
+function isiJadwal(list) {
+  var box = $('jadwal'), pil = $('pil'); kosong(box); kosong(pil);
+  if (!list.length) { box.className = 'mut'; box.textContent = 'Jadwal belum tersedia.'; return; }
+  var urut = [], per = {};
+  list.forEach(function (x) { if (!per[x.hari]) { per[x.hari] = []; urut.push(x.hari); } per[x.hari].push(x); });
+  var hi = HARI[new Date().getDay()], pilih = per[hi] ? hi : urut[0];
+  function tampil(h) {
+    pil.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.h === h); });
+    kosong(box);
+    per[h].forEach(function (x) {
+      var ist = /istirahat/i.test(x.kegiatan), row = el('div', 'jam' + (ist ? ' ist' : ''));
+      row.appendChild(el('div', 'w', x.waktu)); row.appendChild(el('div', 'k', x.kegiatan + (x.durasi && !ist ? ' · ' + x.durasi : ''))); box.appendChild(row);
+    });
+  }
+  urut.forEach(function (h) { var b = el('button', '', h === hi ? h + ' (hari ini)' : h); b.type = 'button'; b.dataset.h = h; b.addEventListener('click', function () { tampil(h); }); pil.appendChild(b); });
+  tampil(pilih);
+}
+
+// ---------------- jurnal
+function isiJurnal(p) {
+  var hi = HARI[new Date().getDay()], mapel = [];
+  (DATA.info.jadwal || []).forEach(function (x) { if (x.hari === hi && !/istirahat|upacara/i.test(x.kegiatan) && mapel.indexOf(x.kegiatan) < 0) mapel.push(x.kegiatan); });
+  $('petunjukJurnal').textContent = (mapel.length ? 'Hari ini ada: ' + mapel.join(', ') + '. ' : '') + 'Coba ingat tanpa membuka buku! Mengisi bagian 1 minimal 20 huruf memberi XP (hari sekolah).';
+  var j = p.jurnalHariIni;
+  if (j) { $('jMateri').value = j.materi; $('jSuka').value = j.suka; $('jTidak').value = j.tidak; $('jSaran').value = j.saran; }
+  hitung();
+  var rw = $('riwayatJurnal'); kosong(rw);
+  if (!p.jurnalRiwayat.length) { rw.className = 'mut'; rw.textContent = 'Belum ada.'; }
+  p.jurnalRiwayat.forEach(function (x) {
+    var d = el('details'), s = el('summary', '', tglIndo(x.tanggal)); d.appendChild(s);
+    [['Aku belajar', x.materi], ['Kusuka', x.suka], ['Kurang kusuka', x.tidak], ['Saran/kritik', x.saran]].forEach(function (q) { if (q[1]) { var r = el('div', 'mut', q[0] + ': ' + q[1]); r.style.marginTop = '4px'; d.appendChild(r); } });
+    rw.appendChild(d);
+  });
+}
+function hitung() { var n = $('jMateri').value.trim().length; $('hitung').textContent = n + ' huruf' + (n >= 20 ? ' ✓ cukup untuk XP' : ' (minimal 20 untuk XP)'); }
+$('jMateri').addEventListener('input', hitung);
+
+$('formJurnal').addEventListener('submit', function (ev) {
+  ev.preventDefault(); var b = $('btnJurnal'); b.disabled = true;
+  api('jurnal_simpan', { materi: $('jMateri').value, suka: $('jSuka').value, tidak: $('jTidak').value, saran: $('jSaran').value }).then(function (d) {
+    pesan($('msgJurnal'), d.ok, d.pesan || 'Gagal.');
+    if (d.ok) api('profil').then(function (h) { if (h.ok) { DATA.profil = h.profil; isiProfil(h.profil); isiJurnal(h.profil); } });
+    if (d.ok && d.xpBaru) toast('+' + d.xpBaru + ' XP jurnal!');
+  }).catch(function () { pesan($('msgJurnal'), false, 'Gagal terhubung.'); }).then(function () { b.disabled = false; });
+});
+
+// ---------------- izin
+$('formIzin').addEventListener('submit', function (ev) {
+  ev.preventDefault(); var b = $('btnIzin'); b.disabled = true;
+  api('izin_kirim', { jenis: $('izJenis').value, tanggal: $('izTgl').value, ket: $('izKet').value }).then(function (d) {
+    pesan($('msgIzin'), d.ok, d.pesan || 'Gagal.'); if (d.ok) $('izKet').value = '';
+  }).catch(function () { pesan($('msgIzin'), false, 'Gagal terhubung.'); }).then(function () { b.disabled = false; });
+});
+
+// ---------------- sesi tersimpan
+(function () {
+  var t = ambilToken();
+  if (t && API_URL.indexOf('GANTI') < 0) { token = t; mulaiApp(''); }
+})();
 </script>
 </body>
 </html>
