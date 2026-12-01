@@ -159,7 +159,14 @@
     <div class="tab on" id="t-beranda">
       <div class="card" id="kartuLevel"></div>
       <div class="card"><h2>📊 Ringkasan</h2><div class="grid" id="stat"></div></div>
-      <div id="pengingatSiswa"></div>
+      <form class="card" id="formIngatS">
+        <h2>💡 Ingatkan Teman</h2>
+        <div class="mut" id="ingatInfo"></div>
+        <select id="isKat" style="margin-top:10px"></select>
+        <input id="isIsi" maxlength="160" placeholder="Contoh: Besok bawa penggaris" style="margin-top:8px">
+        <button class="btn" type="submit">Kirim Pengingat</button>
+        <div id="msgIngatS" hidden></div>
+      </form>
       <div id="misi"></div>
       <div class="card"><h2>📜 Papan Berita Kelas</h2><div id="pengumuman" class="mut">Memuat…</div></div>
     </div>
@@ -253,16 +260,9 @@
     <div class="gtab" id="g-kelola">
       <div class="pills" id="gPil"></div>
       <div data-p="ingat">
-        <form class="card" id="formIngat">
-          <h2>🔔 Kirim Pengingat</h2>
-          <div class="mut">Muncul di beranda anak yang dipilih. Pengingat yang sama untuk <b id="ambang">3</b> anak atau lebih otomatis jadi pengumuman kelas.</div>
-          <label>Anak <button type="button" class="keluar" id="gIngatSemua">pilih/kosongkan semua</button></label>
-          <div class="chk" id="gIngatChk"></div>
-          <label for="inKat">Kategori</label><select id="inKat"></select>
-          <label for="inIsiIngat">Isi pengingat</label><textarea id="inIsiIngat" maxlength="200" placeholder="Contoh: Bawa penggaris besok"></textarea>
-          <button class="btn" type="submit">Kirim Pengingat</button><div id="msgIngat" hidden></div>
-        </form>
-        <div class="card"><h2>Riwayat pengingat</h2><div id="gIngatList" class="mut">Memuat…</div></div>
+        <div class="card"><h2>🔔 Pengingat dari Siswa</h2>
+          <div class="mut">Ditulis siswa dari beranda mereka. Pengingat yang sama dari <b id="ambang">3</b> siswa otomatis jadi pengumuman, dan <b id="ambang2">3</b> pengirim pertama dapat +1 XP (hanya setelah jadi pengumuman, supaya tidak asal bikin).</div>
+          <div id="gIngatList" class="mut" style="margin-top:10px">Memuat…</div></div>
       </div>
       <form class="card" id="formInfo" data-p="info" hidden>
         <h2>📢 Tambah Pengumuman</h2>
@@ -431,18 +431,9 @@ function isiBeranda(h) {
     if (x.isi) { var p = el('div', '', x.isi); p.style.whiteSpace = 'pre-line'; p.style.marginTop = '4px'; it.appendChild(p); }
     pg.appendChild(it);
   });
-  var pg2 = $('pengingatSiswa'); kosong(pg2);
-  if (h.pengingat && h.pengingat.length) {
-    var kc = el('div', 'card'); kc.appendChild(el('h2', '', '🔔 Pengingat untukmu'));
-    h.pengingat.forEach(function (x) {
-      var it = el('div', 'item'), top = el('div', 'row'); top.appendChild(el('span', 'tag', x.kategori)); top.appendChild(el('span', 'mut', tglIndo(x.tanggal))); it.appendChild(top);
-      var tx = el('div', '', x.isi); tx.style.margin = '6px 0'; it.appendChild(tx);
-      var b = el('button', 'btn sec kecil', 'Sudah ✔'); b.type = 'button';
-      b.addEventListener('click', function () { api('ingat_selesai', { baris: x.baris }).then(function (d) { if (d.ok) { it.remove(); if (!kc.querySelector('.item')) kc.remove(); toast('Mantap!'); } }); });
-      it.appendChild(b); kc.appendChild(it);
-    });
-    pg2.appendChild(kc);
-  }
+  var ks = $('isKat'); if (!ks.options.length) (h.kategori || []).forEach(function (k) { var o = el('option', '', k); o.value = k; ks.appendChild(o); });
+  var amb = h.ambang || 3;
+  $('ingatInfo').textContent = 'Ada yang perlu diingat teman sekelas? Tulis di sini. Kalau ' + amb + ' teman mengingatkan hal yang sama, otomatis jadi pengumuman kelas, dan ' + amb + ' pengirim pertama dapat +1 XP.';
 }
 
 // ---------------- profil
@@ -501,7 +492,7 @@ function isiProfil(p) {
 
   var a = p.xpAturan, ar = $('aturanXp'); kosong(ar); ar.className = 'mut';
   var rc = p.xpRinci;
-  [['Keaktifan', rc.keaktifan, a.keaktifan + ' XP per poin'], ['Hadir', rc.hadir, a.hadir + ' XP per hari'],
+  [['Keaktifan', rc.keaktifan, a.keaktifan + ' XP per poin'], ['Hadir', rc.hadir, a.hadir + ' XP per hari'], ['Pengingat jadi pengumuman', rc.ingat, a.ingat + ' XP (pengirim pertama)'],
    ['Perilaku positif', rc.positif, a.positif + ' XP per catatan'], ['Jurnal harian', rc.jurnal, a.jurnal + ' XP per hari sekolah'], ['Login harian', rc.login, a.login + ' XP per hari sekolah']].forEach(function (x) {
     var r2 = el('div', 'row'); r2.style.padding = '4px 0'; r2.appendChild(el('span', '', x[0] + ' (' + x[2] + ')')); r2.appendChild(el('b', '', x[1] + ' XP')); ar.appendChild(r2);
   });
@@ -688,7 +679,7 @@ function muatRingkasan() {
     tb.appendChild(el('div', 'mut', '✍️ jurnal 7 hari · +n positif · ⚠️ pelaku · 👁️ perlu perhatian'));
 
     // isi form-form
-    bangunPerilaku(d.siswa); bangunIngatChk(d.siswa);
+    bangunPerilaku(d.siswa);
     opsiSiswa($('tgSiswa')); isiTarget2();
     opsiSiswa($('aiAnak')); opsiSiswa($('aiUntuk'), true);
     isiMisiList();
@@ -794,43 +785,23 @@ $('formCatat').addEventListener('submit', function (ev) {
   }).then(function () { b.disabled = false; });
 });
 
-// pengingat
-function bangunIngatChk(daftar) {
-  var ada = {}; $('gIngatChk').querySelectorAll('input:checked').forEach(function (c) { ada[c.value] = true; });
-  var chk = $('gIngatChk'); kosong(chk);
-  daftar.forEach(function (s) {
-    var l = el('label'), c = el('input'); c.type = 'checkbox'; c.value = s.no; c.checked = !!ada[s.no];
-    l.appendChild(c); l.appendChild(document.createTextNode(s.no + '. ' + s.panggilan)); chk.appendChild(l);
-  });
-}
-$('gIngatSemua').addEventListener('click', function () {
-  var cs = $('gIngatChk').querySelectorAll('input'), semua = Array.prototype.every.call(cs, function (c) { return c.checked; });
-  cs.forEach(function (c) { c.checked = !semua; });
-});
+// pengingat dari siswa (hanya dibaca)
 function muatIngat() {
   api('g_ingat_list').then(function (d) {
     if (!d.ok) return;
-    $('ambang').textContent = d.ambang;
-    var sel = $('inKat'); if (!sel.options.length) d.kategori.forEach(function (k) { var o = el('option', '', k); o.value = k; sel.appendChild(o); });
+    $('ambang').textContent = d.ambang; $('ambang2').textContent = d.ambang;
     var box = $('gIngatList'); kosong(box);
-    if (!d.daftar.length) { box.className = 'mut'; box.textContent = 'Belum ada pengingat.'; return; }
-    d.daftar.slice(0, 30).forEach(function (x) {
-      var it = el('div', 'item'), top = el('div', 'row'); top.appendChild(el('b', '', x.no + '. ' + x.nama)); top.appendChild(el('span', 'tag', x.kategori)); it.appendChild(top);
-      it.appendChild(el('div', '', x.isi)); it.appendChild(el('div', 'mut', tglIndo(x.tanggal) + (x.selesai ? ' · sudah dibaca anak' : ''))); box.appendChild(it);
+    if (!d.daftar.length) { box.className = 'mut'; box.textContent = 'Belum ada pengingat dari siswa.'; return; }
+    d.daftar.forEach(function (x) {
+      var it = el('div', 'item'), top = el('div', 'row'); top.appendChild(el('span', 'tag', x.kategori));
+      top.appendChild(el('b', '', x.jadi ? '✅ Jadi pengumuman' : x.jumlah + '/' + d.ambang)); it.appendChild(top);
+      var tx = el('div', '', x.isi); tx.style.margin = '6px 0 2px'; it.appendChild(tx);
+      it.appendChild(el('div', 'mut', tglIndo(x.tanggal) + ' · ' + x.nama.join(', '))); box.appendChild(it);
     });
   });
 }
-$('formIngat').addEventListener('submit', function (ev) {
-  ev.preventDefault(); var nos = []; $('gIngatChk').querySelectorAll('input:checked').forEach(function (c) { nos.push(+c.value); });
-  var b = this.querySelector('button[type=submit]'); b.disabled = true;
-  api('g_ingat', { nos: nos, kategori: $('inKat').value, isi: $('inIsiIngat').value }).then(function (d) {
-    pesan($('msgIngat'), d.ok, d.pesan || 'Gagal.');
-    if (d.ok) { $('inIsiIngat').value = ''; $('gIngatChk').querySelectorAll('input').forEach(function (c) { c.checked = false; }); muatIngat(); muatLog(); }
-  }).then(function () { b.disabled = false; });
-});
 
-// kelola
-var PANEL = [['ingat', 'Pengingat'], ['info', 'Pengumuman'], ['target', 'Target & kata'], ['misi', 'Misi']];
+var PANEL = [['ingat', 'Pengingat siswa'], ['info', 'Pengumuman'], ['target', 'Target & kata'], ['misi', 'Misi']];
 (function () {
   var pil = $('gPil');
   PANEL.forEach(function (p, i) {
@@ -922,6 +893,14 @@ function muatLog() {
     d.log.forEach(function (x) { var it = el('div', 'item'); it.appendChild(el('b', '', x.aksi)); it.appendChild(el('div', 'mut', x.waktu + (x.detail ? ' · ' + x.detail : ''))); l.appendChild(it); });
   });
 }
+
+$('formIngatS').addEventListener('submit', function (ev) {
+  ev.preventDefault(); var b = this.querySelector('button[type=submit]'); b.disabled = true;
+  api('ingat_kirim', { kategori: $('isKat').value, isi: $('isIsi').value }).then(function (d) {
+    pesan($('msgIngatS'), d.ok, d.pesan || 'Gagal.');
+    if (d.ok) { $('isIsi').value = ''; if (d.xpBaru) { toast('+' + d.xpBaru + ' XP pengingat!'); api('profil').then(function (r) { if (r.ok) { DATA.profil = r.profil; isiProfil(r.profil); } }); } api('beranda').then(function (r) { if (r.ok) { DATA.info = r.info; isiBeranda(r); } }); }
+  }).catch(function () { pesan($('msgIngatS'), false, 'Gagal terhubung.'); }).then(function () { b.disabled = false; });
+});
 
 // ---------------- pengaturan (dari tab Pengaturan di sheet)
 (function () {
