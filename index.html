@@ -7,6 +7,7 @@
 <style>
   :root{--bg:#f4f6fb;--card:#fff;--ink:#1c2340;--mut:#6b7390;--pri:#2f5bea;--line:#e3e7f2;--soft:#eef2ff;--ok:#1f9d63;--gold:#f2a900}
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
   .wrap{max-width:560px;margin:0 auto;padding:14px 14px 96px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,30,70,.05)}
@@ -28,7 +29,13 @@
   nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   nav button{flex:1;border:0;background:none;padding:10px 2px;font-size:.74rem;color:var(--mut);cursor:pointer}
   nav button.on{color:var(--pri);font-weight:700}
-  .tab{display:none}.tab.on{display:block}
+  .tab,.gtab{display:none}.tab.on,.gtab.on{display:block}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chk label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500;padding:7px 9px;border:1px solid var(--line);border-radius:10px;font-size:.9rem}.chk input{width:auto}
+  .warn{background:#fff7e6;color:#8a5a00;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:.9rem}
+  .tbl .row2{display:grid;grid-template-columns:1.6fr .8fr .7fr .9fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:.84rem}
+  .tbl .row2.h{font-weight:700;color:var(--mut);border-top:0}
+  .mono{width:100%;font-family:ui-monospace,Menlo,monospace;font-size:.85rem;min-height:150px}
+  .btn.merah{background:#c0392b}
   .item{padding:11px 0;border-top:1px solid var(--line)} .item:first-of-type{border-top:0}
   .tag{display:inline-block;background:var(--soft);color:var(--pri);border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:600}
   .bar{height:9px;background:var(--line);border-radius:99px;margin-top:7px;overflow:hidden}
@@ -72,6 +79,14 @@
       <div class="mut" style="margin-top:10px">Hanya data anak Bapak/Ibu yang tampil. Nama dan tanggal lahir harus cocok dengan data sekolah.</div>
       <div id="errMasuk" class="err" hidden></div>
     </form>
+    <form class="card" id="formGuru" autocomplete="off" hidden>
+      <h2>Masuk sebagai guru</h2>
+      <label for="sandi" style="margin-top:0">Kata sandi</label>
+      <input id="sandi" type="password" required>
+      <button class="btn" id="btnGuru" type="submit">Masuk</button>
+      <div id="errGuru" class="err" hidden></div>
+    </form>
+    <div class="center"><button class="keluar" id="btnTukar" type="button">Masuk sebagai guru</button></div>
   </section>
 
   <!-- APLIKASI -->
@@ -133,6 +148,96 @@
       </form>
     </div>
   </section>
+
+  <!-- GURU -->
+  <section id="appGuru" hidden>
+    <header class="top"><div><b>Wali Kelas 5B</b><div class="mut" id="gTanggal"></div></div><button class="keluar" id="btnKeluarG">Keluar</button></header>
+
+    <div class="gtab on" id="g-ring">
+      <div class="card"><h2>🔔 Pengingat</h2><div id="gPengingat" class="mut">Memuat…</div></div>
+      <div class="card"><h2>🎯 Misi Kelas</h2><div id="gMisiRingkas" class="mut"></div></div>
+      <div class="card tbl"><h2>👥 Kelas</h2><div id="gTabel" class="mut"></div></div>
+    </div>
+
+    <div class="gtab" id="g-jurnal">
+      <div class="card"><h2>📨 Izin dari Orang Tua</h2><div id="gIzin" class="mut">Memuat…</div></div>
+      <div class="card"><div class="row"><h2>✍️ Jurnal Siswa (7 hari)</h2><button class="btn kecil" id="gBacaSemua" type="button">Tandai semua dibaca</button></div><div id="gJurnal" class="mut">Memuat…</div></div>
+    </div>
+
+    <div class="gtab" id="g-catat">
+      <form class="card" id="formCatat">
+        <h2>📝 Catat Perilaku</h2>
+        <label style="margin-top:0">Siswa <button type="button" class="keluar" id="gPilihSemua">pilih/kosongkan semua</button></label>
+        <div class="chk" id="gChk"></div>
+        <label for="gcJenis">Jenis</label>
+        <select id="gcJenis"><option value="Positif">Positif (+20 XP per anak)</option><option value="Pembinaan">Pembinaan (tidak mengurangi XP)</option></select>
+        <label for="gcCat">Catatan (hanya terlihat guru)</label>
+        <textarea id="gcCat"></textarea>
+        <button class="btn" id="btnCatat" type="submit">Simpan Catatan</button>
+        <div id="msgCatat" hidden></div>
+      </form>
+    </div>
+
+    <div class="gtab" id="g-kelola">
+      <div class="pills" id="gPil"></div>
+      <form class="card" id="formPr" data-p="pr">
+        <h2>📝 Tambah PR / Tugas</h2>
+        <label style="margin-top:0">Mapel</label><input id="prMapel" maxlength="60">
+        <label>Tugas</label><textarea id="prTugas"></textarea>
+        <label>Dikumpulkan paling lambat</label><input id="prBatas" type="date">
+        <label>Link pengumpulan (opsional, https://)</label><input id="prLink" type="url">
+        <button class="btn" type="submit">Tambah PR</button><div id="msgPr" hidden></div>
+      </form>
+      <form class="card" id="formInfo" data-p="info" hidden>
+        <h2>📢 Tambah Pengumuman</h2>
+        <label style="margin-top:0">Judul</label><input id="inJudul" maxlength="100">
+        <label>Isi</label><textarea id="inIsi"></textarea>
+        <button class="btn" type="submit">Tambah Pengumuman</button><div id="msgInfo" hidden></div>
+      </form>
+      <form class="card" id="formTarget" data-p="target" hidden>
+        <h2>🎯 Target &amp; Kata Guru</h2>
+        <label style="margin-top:0">Siswa</label><select id="tgSiswa"></select>
+        <label>Target minggu ini</label><input id="tgTarget" maxlength="200">
+        <label>Status</label><select id="tgStatus"><option value="">Belum dinilai</option><option>Ya</option><option>Sebagian</option><option>Belum</option></select>
+        <label>Kata guru untuk orang tua</label><textarea id="tgKata"></textarea>
+        <button class="btn" type="submit">Simpan</button><div id="msgTarget" hidden></div>
+      </form>
+      <div id="panelMisi" data-p="misi" hidden>
+        <div class="card"><h2>🚩 Misi Kelas</h2><div id="gMisiList" class="mut"></div></div>
+        <form class="card" id="formMisi">
+          <h2>Misi baru</h2>
+          <label style="margin-top:0">Judul</label><input id="msJudul" maxlength="100">
+          <label>Target (angka)</label><input id="msTarget" type="number" min="1">
+          <label>Hadiah kelas</label><input id="msHadiah" maxlength="100">
+          <button class="btn" type="submit">Tambah Misi</button><div id="msgMisi" hidden></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="gtab" id="g-ai">
+      <div class="card">
+        <h2>🤖 Salin untuk AI</h2>
+        <label style="margin-top:0">Data yang disalin</label>
+        <select id="aiJenis"><option value="kelas">Ringkasan kelas</option><option value="jurnal">Jurnal siswa 7 hari</option><option value="anak">Satu anak</option><option value="perilaku">Catatan perilaku</option></select>
+        <div id="aiAnakBox" hidden><label>Anak</label><select id="aiAnak"></select></div>
+        <button class="btn" id="btnAiBuat" type="button">Buat teks</button>
+        <textarea class="mono" id="aiTeks" readonly hidden style="margin-top:10px"></textarea>
+        <button class="btn sec" id="btnAiSalin" type="button" hidden>Salin teks</button>
+        <div class="mut" style="margin-top:8px">Teks memakai nomor absen. Tempel ke AI, lalu bawa jawabannya ke bawah.</div>
+      </div>
+      <form class="card" id="formAi">
+        <h2>Tempel tindak lanjut</h2>
+        <label style="margin-top:0">Untuk</label><select id="aiUntuk"></select>
+        <label>Tindak lanjut dari AI</label><textarea class="mono" id="aiIsi" style="min-height:120px"></textarea>
+        <label id="aiKataBox" style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="aiKata" style="width:auto"> Tampilkan juga sebagai Kata Guru di profil anak</label>
+        <button class="btn sec" id="btnAiPratinjau" type="button">Pratinjau</button>
+        <div id="aiPrev" hidden class="card" style="margin:10px 0 0;background:#f8faff"></div>
+        <button class="btn" id="btnAiSimpan" type="submit" hidden>Simpan</button><div id="msgAi" hidden></div>
+      </form>
+      <div class="card"><h2>Tindak lanjut tersimpan</h2><div id="gTindak" class="mut">Memuat…</div></div>
+      <div class="card"><h2>📜 Log Guru</h2><div id="gLog" class="mut">Memuat…</div></div>
+    </div>
+  </section>
 </div>
 
 <nav id="nav" hidden>
@@ -141,6 +246,14 @@
   <button data-t="jurnal">✍️<br>Jurnal</button>
   <button data-t="jadwal">🗓️<br>Jadwal</button>
   <button data-t="izin">📨<br>Izin</button>
+</nav>
+
+<nav id="navGuru" hidden>
+  <button data-g="ring" class="on">📊<br>Ringkasan</button>
+  <button data-g="jurnal">✍️<br>Jurnal</button>
+  <button data-g="catat">📝<br>Catat</button>
+  <button data-g="kelola">🛠️<br>Kelola</button>
+  <button data-g="ai">🤖<br>AI</button>
 </nav>
 
 <script>
@@ -157,7 +270,8 @@ function kosong(node) { while (node.firstChild) node.removeChild(node.firstChild
 function fmt(n) { return String(n).replace('.', ','); }
 function tglIndo(s) { if (!s) return ''; var p = s.split('-'); return +p[2] + ' ' + BULAN[+p[1] - 1] + ' ' + p[0]; }
 function hariIniStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-function simpanToken(t) { try { sessionStorage.setItem('k5b', t); } catch (e) {} }
+function simpanToken(t, r) { try { sessionStorage.setItem('k5b', t); sessionStorage.setItem('k5b_r', r || ''); } catch (e) {} }
+function ambilPeran() { try { return sessionStorage.getItem('k5b_r') || ''; } catch (e) { return ''; } }
 function ambilToken() { try { return sessionStorage.getItem('k5b') || ''; } catch (e) { return ''; } }
 function toast(t) { var x = el('div', 'toast', t); document.body.appendChild(x); setTimeout(function () { x.remove(); }, 3200); }
 function pesan(node, ok, t) { node.hidden = false; node.className = ok ? 'ok' : 'err'; node.textContent = t; }
@@ -179,7 +293,7 @@ $('formMasuk').addEventListener('submit', function (ev) {
     .then(function (r) { return r.json(); })
     .then(function (d) {
       if (!d.ok) return pesan($('errMasuk'), false, d.pesan || 'Gagal masuk.');
-      token = d.token; simpanToken(token);
+      token = d.token; simpanToken(token, 's');
       mulaiApp(d.xpBaru ? '+' + d.xpBaru + ' XP login hari ini!' : '');
     })
     .catch(function () { pesan($('errMasuk'), false, 'Gagal terhubung. Coba lagi beberapa saat.'); })
@@ -189,10 +303,14 @@ $('formMasuk').addEventListener('submit', function (ev) {
 $('btnKeluar').addEventListener('click', function () {
   api('keluar').catch(function () {}).then(function () { keluarLokal(''); });
 });
+$('btnKeluarG').addEventListener('click', function () {
+  api('keluar').catch(function () {}).then(function () { keluarLokal(''); });
+});
 function keluarLokal(msg) {
   token = ''; simpanToken(''); DATA = { profil: null, info: null };
-  $('app').hidden = true; $('nav').hidden = true; $('login').hidden = false;
-  $('formMasuk').reset(); if (msg) pesan($('errMasuk'), false, msg);
+  $('app').hidden = true; $('nav').hidden = true; $('appGuru').hidden = true; $('navGuru').hidden = true; $('login').hidden = false;
+  $('formMasuk').reset(); $('formGuru').reset(); tampilLogin(false); window.scrollTo(0, 0);
+  if (msg) pesan($('errMasuk'), false, msg);
 }
 
 function mulaiApp(pesanXp) {
@@ -411,10 +529,237 @@ $('formIzin').addEventListener('submit', function (ev) {
   }).catch(function () { pesan($('msgIzin'), false, 'Gagal terhubung.'); }).then(function () { b.disabled = false; });
 });
 
+
+// ================= GURU
+function tampilLogin(guru) {
+  $('formMasuk').hidden = guru; $('formGuru').hidden = !guru;
+  $('btnTukar').textContent = guru ? 'Kembali ke login siswa / orang tua' : 'Masuk sebagai guru';
+}
+$('btnTukar').addEventListener('click', function () { tampilLogin($('formGuru').hidden); });
+
+$('formGuru').addEventListener('submit', function (ev) {
+  ev.preventDefault(); $('errGuru').hidden = true; var b = $('btnGuru'); b.disabled = true;
+  fetch(API_URL, { method: 'POST', body: JSON.stringify({ aksi: 'masuk_guru', sandi: $('sandi').value }) })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { if (!d.ok) return pesan($('errGuru'), false, d.pesan || 'Gagal masuk.'); token = d.token; simpanToken(token, 'g'); $('sandi').value = ''; mulaiGuru(); })
+    .catch(function () { pesan($('errGuru'), false, 'Gagal terhubung. Coba lagi.'); })
+    .then(function () { b.disabled = false; });
+});
+
+var GD = { siswa: [], misi: [] };
+function mulaiGuru() {
+  $('login').hidden = true; $('app').hidden = true; $('nav').hidden = true; $('appGuru').hidden = false; $('navGuru').hidden = false;
+  muatRingkasan(); muatJurnalGuru(); muatIzinGuru(); muatLog();
+}
+document.querySelectorAll('#navGuru button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('#navGuru button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.querySelectorAll('.gtab').forEach(function (s) { s.classList.toggle('on', s.id === 'g-' + b.dataset.g); });
+    window.scrollTo(0, 0);
+  });
+});
+
+function opsiSiswa(sel, tambahKelas) {
+  kosong(sel);
+  if (tambahKelas) { var o0 = el('option', '', 'Seluruh kelas'); o0.value = 'kelas'; sel.appendChild(o0); }
+  GD.siswa.forEach(function (s) { var o = el('option', '', s.no + '. ' + s.panggilan); o.value = s.no; sel.appendChild(o); });
+}
+
+function muatRingkasan() {
+  api('g_ringkasan').then(function (d) {
+    if (!d.ok) return;
+    GD.siswa = d.siswa; GD.misi = d.misi;
+    $('gTanggal').textContent = tglIndo(d.tanggal) + (d.hariSekolah ? '' : ' · bukan hari sekolah');
+    var P = d.pengingat, pb = $('gPengingat'); kosong(pb);
+    function w(t) { pb.appendChild(el('div', 'warn', t)); }
+    if (P.izinBaru) w('📨 ' + P.izinBaru + ' izin belum diproses.');
+    if (P.saranBaru) w('💬 ' + P.saranBaru + ' jurnal berisi saran/kritik belum dibaca.');
+    else if (P.jurnalBaru) w('✍️ ' + P.jurnalBaru + ' jurnal belum dibaca.');
+    if (P.tigaHari.length) w('🔕 Tidak login 3 hari sekolah terakhir: ' + P.tigaHari.join(', '));
+    if (d.hariSekolah && P.belumLogin.length) w('Belum login hari ini: ' + P.belumLogin.length + ' anak.');
+    if (P.prBelum.length) w('📝 PR belum lengkap: ' + P.prBelum.map(function (x) { return x.nama + ' (' + x.sisa + ')'; }).join(', '));
+    if (P.tanpaTarget.length) w('🎯 Belum punya target guru: ' + P.tanpaTarget.length + ' anak.');
+    if (!pb.firstChild) { pb.className = 'mut'; pb.textContent = 'Tidak ada pengingat. Semua beres.'; }
+
+    var mr = $('gMisiRingkas'); kosong(mr);
+    var aktif = d.misi.filter(function (x) { return x.aktif; });
+    if (!aktif.length) { mr.className = 'mut'; mr.textContent = 'Belum ada misi aktif. Tambah di Kelola > Misi.'; }
+    aktif.forEach(function (m) {
+      var it = el('div', 'item'); it.appendChild(el('b', '', m.judul));
+      var bar = el('div', 'bar emas'), i = el('i'); i.style.width = (m.target ? Math.min(100, m.progres / m.target * 100) : 0) + '%'; bar.appendChild(i); it.appendChild(bar);
+      it.appendChild(el('div', 'mut', fmt(m.progres) + ' / ' + fmt(m.target))); mr.appendChild(it);
+    });
+
+    var tb = $('gTabel'); kosong(tb);
+    var h = el('div', 'row2 h'); ['Siswa', 'Level/XP', 'PR', 'Login'].forEach(function (x) { h.appendChild(el('div', '', x)); }); tb.appendChild(h);
+    d.siswa.forEach(function (s) {
+      var r = el('div', 'row2');
+      r.appendChild(el('div', '', s.no + '. ' + s.panggilan + (s.jurnal7 ? ' ✍️' + s.jurnal7 : '') + (s.pembinaan ? ' ⚠️' + s.pembinaan : '')));
+      r.appendChild(el('div', '', 'L' + s.level + ' · ' + s.xp));
+      r.appendChild(el('div', '', s.pr.done + '/' + s.pr.total));
+      r.appendChild(el('div', '', s.loginTerakhir ? tglIndo(s.loginTerakhir).replace(/ 20\d\d$/, '') : '-'));
+      tb.appendChild(r);
+    });
+    tb.appendChild(el('div', 'mut', '✍️ = jurnal 7 hari, ⚠️ = catatan pembinaan'));
+
+    // isi form-form
+    var chk = $('gChk'); kosong(chk);
+    d.siswa.forEach(function (s) {
+      var l = el('label'), c = el('input'); c.type = 'checkbox'; c.value = s.no; l.appendChild(c); l.appendChild(document.createTextNode(s.no + '. ' + s.panggilan)); chk.appendChild(l);
+    });
+    opsiSiswa($('tgSiswa')); isiTarget2();
+    opsiSiswa($('aiAnak')); opsiSiswa($('aiUntuk'), true);
+    isiMisiList();
+  });
+}
+
+function muatJurnalGuru() {
+  api('g_jurnal').then(function (d) {
+    var box = $('gJurnal'); kosong(box);
+    if (!d.ok || !d.jurnal.length) { box.className = 'mut'; box.textContent = 'Belum ada jurnal 7 hari terakhir.'; return; }
+    d.jurnal.forEach(function (x) {
+      var it = el('div', 'item'), top = el('div', 'row'); top.appendChild(el('b', '', x.no + '. ' + x.nama));
+      top.appendChild(el('span', 'mut', tglIndo(x.tanggal) + (x.dibaca ? ' · dibaca' : ''))); it.appendChild(top);
+      [['Belajar', x.materi], ['Suka', x.suka], ['Kurang suka', x.tidak], ['Saran/kritik', x.saran]].forEach(function (q) {
+        if (q[1]) { var r = el('div', q[0] === 'Saran/kritik' ? 'warn' : 'mut', q[0] + ': ' + q[1]); r.style.marginTop = '4px'; it.appendChild(r); }
+      });
+      if (!x.dibaca) { var b = el('button', 'btn sec kecil', 'Tandai dibaca'); b.type = 'button'; b.style.marginTop = '6px';
+        b.addEventListener('click', function () { api('g_jurnal_baca', { baris: x.baris }).then(function () { muatJurnalGuru(); muatRingkasan(); }); }); it.appendChild(b); }
+      box.appendChild(it);
+    });
+  });
+}
+$('gBacaSemua').addEventListener('click', function () { api('g_jurnal_baca', { semua: true }).then(function (d) { toast(d.pesan || ''); muatJurnalGuru(); muatRingkasan(); muatLog(); }); });
+
+function muatIzinGuru() {
+  api('g_izin').then(function (d) {
+    var box = $('gIzin'); kosong(box);
+    if (!d.ok || !d.izin.length) { box.className = 'mut'; box.textContent = 'Belum ada izin.'; return; }
+    d.izin.forEach(function (x) {
+      var it = el('div', 'item'), top = el('div', 'row'); top.appendChild(el('b', '', x.no + '. ' + x.nama)); top.appendChild(el('span', 'tag', x.jenis)); it.appendChild(top);
+      it.appendChild(el('div', '', x.ket)); it.appendChild(el('div', 'mut', 'Dikirim ' + tglIndo(x.kirim) + (x.selesai ? ' · selesai' : '')));
+      if (!x.selesai) { var b = el('button', 'btn sec kecil', 'Tandai selesai'); b.type = 'button'; b.style.marginTop = '6px';
+        b.addEventListener('click', function () { api('g_izin_proses', { baris: x.baris }).then(function () { muatIzinGuru(); muatRingkasan(); }); }); it.appendChild(b); }
+      box.appendChild(it);
+    });
+  });
+}
+
+// catat perilaku
+$('gPilihSemua').addEventListener('click', function () {
+  var cs = $('gChk').querySelectorAll('input'), semua = Array.prototype.every.call(cs, function (c) { return c.checked; });
+  cs.forEach(function (c) { c.checked = !semua; });
+});
+$('formCatat').addEventListener('submit', function (ev) {
+  ev.preventDefault(); var nos = [];
+  $('gChk').querySelectorAll('input').forEach(function (c) { if (c.checked) nos.push(+c.value); });
+  var b = $('btnCatat'); b.disabled = true;
+  api('g_catat', { nos: nos, jenis: $('gcJenis').value, catatan: $('gcCat').value }).then(function (d) {
+    pesan($('msgCatat'), d.ok, d.pesan || 'Gagal.');
+    if (d.ok) { $('gcCat').value = ''; $('gChk').querySelectorAll('input').forEach(function (c) { c.checked = false; }); muatRingkasan(); muatLog(); }
+  }).then(function () { b.disabled = false; });
+});
+
+// kelola
+var PANEL = [['pr', 'PR'], ['info', 'Pengumuman'], ['target', 'Target & kata'], ['misi', 'Misi']];
+(function () {
+  var pil = $('gPil');
+  PANEL.forEach(function (p, i) {
+    var b = el('button', i === 0 ? 'on' : '', p[1]); b.type = 'button';
+    b.addEventListener('click', function () {
+      pil.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      document.querySelectorAll('#g-kelola [data-p]').forEach(function (n) { n.hidden = n.dataset.p !== p[0]; });
+    });
+    pil.appendChild(b);
+  });
+})();
+function kirimForm(formId, aksi, ambil, msgId, selesai) {
+  $(formId).addEventListener('submit', function (ev) {
+    ev.preventDefault(); var b = $(formId).querySelector('button[type=submit]'); b.disabled = true;
+    api(aksi, ambil()).then(function (d) { pesan($(msgId), d.ok, d.pesan || 'Gagal.'); if (d.ok) { selesai(); muatLog(); } }).then(function () { b.disabled = false; });
+  });
+}
+kirimForm('formPr', 'g_pr', function () { return { mapel: $('prMapel').value, tugas: $('prTugas').value, batas: $('prBatas').value, link: $('prLink').value }; }, 'msgPr',
+  function () { $('prTugas').value = ''; $('prLink').value = ''; });
+kirimForm('formInfo', 'g_info', function () { return { judul: $('inJudul').value, isi: $('inIsi').value }; }, 'msgInfo', function () { $('inJudul').value = ''; $('inIsi').value = ''; });
+function isiTarget2() {
+  var s = GD.siswa.filter(function (x) { return String(x.no) === $('tgSiswa').value; })[0]; if (!s) return;
+  $('tgTarget').value = s.targetGuru; $('tgStatus').value = s.tercapaiGuru; $('tgKata').value = s.kata;
+}
+$('tgSiswa').addEventListener('change', isiTarget2);
+kirimForm('formTarget', 'g_target', function () { return { no: $('tgSiswa').value, target: $('tgTarget').value, tercapai: $('tgStatus').value, kata: $('tgKata').value }; }, 'msgTarget',
+  function () { var no = $('tgSiswa').value; muatRingkasan(); setTimeout(function () { $('tgSiswa').value = no; isiTarget2(); }, 800); });
+kirimForm('formMisi', 'g_misi', function () { return { judul: $('msJudul').value, target: $('msTarget').value, progres: 0, hadiah: $('msHadiah').value, aktif: true }; }, 'msgMisi',
+  function () { $('msJudul').value = ''; $('msTarget').value = ''; $('msHadiah').value = ''; muatRingkasan(); });
+function isiMisiList() {
+  var box = $('gMisiList'); kosong(box);
+  if (!GD.misi.length) { box.className = 'mut'; box.textContent = 'Belum ada misi.'; return; }
+  GD.misi.forEach(function (m) {
+    var it = el('div', 'item'); it.appendChild(el('b', '', m.judul + (m.aktif ? '' : ' (nonaktif)')));
+    it.appendChild(el('div', 'mut', 'Target ' + fmt(m.target) + (m.hadiah ? ' · hadiah: ' + m.hadiah : '')));
+    var pr = el('input'); pr.type = 'number'; pr.value = m.progres; pr.min = 0; pr.style.margin = '6px 0'; it.appendChild(pr);
+    var row = el('div', 'row'); row.style.justifyContent = 'flex-start'; row.style.gap = '8px';
+    function simpan(aktif, teks) {
+      var b = el('button', 'btn sec kecil', teks); b.type = 'button';
+      b.addEventListener('click', function () { api('g_misi', { baris: m.baris, judul: m.judul, target: m.target, progres: pr.value, hadiah: m.hadiah, aktif: aktif }).then(function (d) { toast(d.pesan || ''); muatRingkasan(); muatLog(); }); });
+      row.appendChild(b);
+    }
+    simpan(m.aktif, 'Simpan progres'); simpan(!m.aktif, m.aktif ? 'Nonaktifkan' : 'Aktifkan');
+    it.appendChild(row); box.appendChild(it);
+  });
+}
+
+// analisis AI
+$('aiJenis').addEventListener('change', function () { $('aiAnakBox').hidden = this.value !== 'anak'; });
+$('btnAiBuat').addEventListener('click', function () {
+  var b = this; b.disabled = true;
+  api('g_ai', { jenis: $('aiJenis').value, no: $('aiAnak').value }).then(function (d) {
+    if (!d.ok) return toast(d.pesan || 'Gagal.');
+    $('aiTeks').hidden = false; $('aiTeks').value = d.teks; $('btnAiSalin').hidden = false;
+    if ($('aiJenis').value === 'anak') $('aiUntuk').value = $('aiAnak').value;
+  }).then(function () { b.disabled = false; });
+});
+$('btnAiSalin').addEventListener('click', function () {
+  var t = $('aiTeks'); t.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { toast('Tersalin. Tempel ke AI.'); })
+    .catch(function () { try { document.execCommand('copy'); toast('Tersalin.'); } catch (e) { toast('Tekan lama lalu Salin.'); } });
+});
+function ubahAiKata() { $('aiKataBox').style.display = $('aiUntuk').value === 'kelas' ? 'none' : 'flex'; }
+$('aiUntuk').addEventListener('change', ubahAiKata);
+$('btnAiPratinjau').addEventListener('click', function () {
+  var t = $('aiIsi').value.trim(); if (t.length < 5) return toast('Tempel tindak lanjut dulu.');
+  var p = $('aiPrev'); p.hidden = false; kosong(p);
+  p.appendChild(el('b', '', 'Pratinjau untuk: ' + ($('aiUntuk').value === 'kelas' ? 'seluruh kelas' : $('aiUntuk').options[$('aiUntuk').selectedIndex].text)));
+  var x = el('div', '', t.slice(0, 1500)); x.style.cssText = 'white-space:pre-line;margin-top:6px'; p.appendChild(x);
+  if ($('aiKata').checked && $('aiUntuk').value !== 'kelas') p.appendChild(el('div', 'mut', 'Akan tampil juga sebagai Kata Guru (maks 400 huruf) di profil anak.'));
+  $('btnAiSimpan').hidden = false;
+});
+$('formAi').addEventListener('submit', function (ev) {
+  ev.preventDefault(); var b = $('btnAiSimpan'); b.disabled = true;
+  api('g_ai_simpan', { untuk: $('aiUntuk').value, isi: $('aiIsi').value, keKata: $('aiKata').checked && $('aiUntuk').value !== 'kelas' }).then(function (d) {
+    pesan($('msgAi'), d.ok, d.pesan || 'Gagal.');
+    if (d.ok) { $('aiIsi').value = ''; $('aiPrev').hidden = true; b.hidden = true; $('aiKata').checked = false; muatLog(); muatRingkasan(); }
+  }).then(function () { b.disabled = false; });
+});
+function muatLog() {
+  api('g_log').then(function (d) {
+    if (!d.ok) return;
+    var t = $('gTindak'); kosong(t);
+    if (!d.tindak.length) { t.className = 'mut'; t.textContent = 'Belum ada.'; }
+    d.tindak.forEach(function (x) {
+      var it = el('div', 'item'); it.appendChild(el('b', '', (x.untuk === 'kelas' ? 'Kelas' : 'No ' + x.untuk) + ' · ' + tglIndo(x.tanggal)));
+      var q = el('div', 'mut', x.isi); q.style.whiteSpace = 'pre-line'; it.appendChild(q); t.appendChild(it);
+    });
+    var l = $('gLog'); kosong(l);
+    if (!d.log.length) { l.className = 'mut'; l.textContent = 'Belum ada aktivitas.'; }
+    d.log.forEach(function (x) { var it = el('div', 'item'); it.appendChild(el('b', '', x.aksi)); it.appendChild(el('div', 'mut', x.waktu + (x.detail ? ' · ' + x.detail : ''))); l.appendChild(it); });
+  });
+}
+
 // ---------------- sesi tersimpan
 (function () {
   var t = ambilToken();
-  if (t && API_URL.indexOf('GANTI') < 0) { token = t; mulaiApp(''); }
+  if (t && API_URL.indexOf('GANTI') < 0) { token = t; if (ambilPeran() === 'g') mulaiGuru(); else mulaiApp(''); }
 })();
 </script>
 </body>
