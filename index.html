@@ -96,6 +96,24 @@
   .bfill.hi{background:linear-gradient(180deg,#2de2c5,#1d9bf0)}.bfill.mid{background:linear-gradient(180deg,#ffd75e,#ff9f1c)}.bfill.lo{background:linear-gradient(180deg,#ff8a5c,#ff4d6d)}
   .bfill.sas{background:linear-gradient(180deg,#ff9be8,#7c5cff)}
   .bl{font-size:.72rem;color:var(--mut);margin-top:4px}
+  /* latihan soal pintar */
+  .lt-topik{display:block;width:100%;text-align:left;border:1px solid var(--cardb);background:var(--soft);color:var(--ink);border-radius:16px;padding:12px 14px;margin-top:8px;cursor:pointer;font:inherit}
+  .lt-topik b{display:block}.lt-topik:active{transform:scale(.98)}
+  .lt-soal{font-size:1.08rem;font-weight:700;white-space:pre-line;margin:6px 0 4px}
+  .lt-pil{display:block;width:100%;text-align:left;border:1.5px solid var(--cardb);background:var(--inp);color:var(--ink);border-radius:14px;padding:12px 14px;margin-top:8px;cursor:pointer;font:inherit;font-size:1rem}
+  .lt-pil.benar{border-color:#2de2c5;background:rgba(45,226,197,.18)}.lt-pil.salah{border-color:#ff6b6b;background:rgba(255,90,90,.16)}
+  .lt-pil:disabled{cursor:default}
+  .lt-umpan{margin-top:12px;padding:12px;border-radius:14px;background:var(--soft);white-space:pre-line;font-size:.95rem}
+  .lt-titik{display:flex;gap:6px;margin:4px 0 10px}.lt-titik i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.15)}
+  .lt-titik i.b{background:#2de2c5}.lt-titik i.s{background:#ff6b6b}.lt-titik i.n{outline:2px solid #ffc83d}
+  .lt-bintang{font-size:2.2rem;letter-spacing:4px;text-align:center;margin:8px 0}
+  .lt-muat{display:flex;gap:10px;align-items:center;color:var(--mut);padding:18px 0}
+  .lt-muat::before{content:"";width:18px;height:18px;border:3px solid var(--soft);border-top-color:var(--pri);border-radius:50%;animation:putar 1s linear infinite}
+  @keyframes putar{to{transform:rotate(360deg)}}
+  .lt-head{display:grid;grid-template-columns:1fr 1.5fr auto;gap:12px;align-items:end;margin-top:12px}.lt-head label{margin-top:0}.lt-head .btn{margin:0;padding:12px 22px}
+  @media(max-width:640px){.lt-head{grid-template-columns:1fr}}
+  .lt-rek{display:grid;grid-template-columns:1.4fr 1.4fr .6fr .7fr .6fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:.84rem;align-items:center}
+  .lt-rek.h{font-weight:700;color:var(--mut);border-top:0}.lt-rek .lo{color:#e5484d;font-weight:800}
   /* poin keaktifan (guru) */
   .akhead{display:grid;grid-template-columns:1fr 1.5fr auto;gap:12px;align-items:end}
   .akhead label{margin-top:0}
@@ -200,6 +218,22 @@
       <div class="card"><h2>Riwayat 7 hari</h2><div id="riwayatJurnal" class="mut">Belum ada.</div></div>
     </div>
 
+    <div class="tab" id="t-latihan">
+      <div class="card" id="ltPilih">
+        <h2>🧠 Latihan Soal Pintar</h2>
+        <div class="mut">Pilih topik dari Pak Guru. Soal dibuat AI khusus untukmu: kalau benar terus, soalnya makin menantang. Kalau salah, AI menjelaskan di mana kelirunya.</div>
+        <div id="ltTopik" class="mut" style="margin-top:10px">Memuat…</div>
+        <div id="ltSisa" class="mut" style="margin-top:10px"></div>
+      </div>
+      <div class="card" id="ltMain" hidden>
+        <div class="row"><b id="ltJudul"></b><button class="keluar" id="ltBerhenti" type="button">✕ Berhenti</button></div>
+        <div class="lt-titik" id="ltTitik"></div>
+        <div class="mut" id="ltLevel"></div>
+        <div id="ltIsi"></div>
+      </div>
+      <div class="mut center" style="margin:0 8px 14px">Jawaban latihan dicatat untuk wali kelas. Soal dibuat AI, jadi kalau ada soal yang aneh atau salah, laporkan ke Pak Guru ya.</div>
+    </div>
+
     <div class="tab" id="t-jadwal">
       <div class="card"><h2>🗓️ Jadwal Pelajaran</h2><div class="pills" id="pil"></div><div id="jadwal" class="mut">Memuat…</div></div>
     </div>
@@ -292,6 +326,26 @@
 
     <div class="gtab" id="g-ai">
       <div class="card">
+        <h2>🧠 Latihan Soal Pintar</h2>
+        <div class="mut">Topik yang aktif langsung muncul di menu Latihan siswa. Soal dibuat AI (Gemini) sesuai topik dan catatan Bapak/Ibu.</div>
+        <div id="glTopik" class="mut" style="margin-top:10px">Memuat…</div>
+        <form id="formLTopik" autocomplete="off">
+          <div class="lt-head">
+            <div><label for="glMapel">Mata pelajaran</label><input id="glMapel" maxlength="60" value="Matematika"></div>
+            <div><label for="glTopikBaru">Topik</label><input id="glTopikBaru" maxlength="120" placeholder="Contoh: Pecahan senilai"></div>
+            <button class="btn" type="submit">Tambah</button>
+          </div>
+          <label for="glCatatan">Catatan untuk AI <span class="mut">(opsional)</span></label>
+          <input id="glCatatan" maxlength="300" placeholder="Contoh: penyebut paling besar 12, pakai konteks kue dan buah">
+          <div id="msgLTopik" hidden></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="row"><h2>📋 Hasil Latihan 7 Hari</h2><button class="btn kecil sec" id="glMuatRekap" type="button">Muat ulang</button></div>
+        <div class="mut">Merah = benar di bawah 60%. Anak ini mungkin perlu dibantu di topik tersebut.</div>
+        <div id="glRekap" class="mut" style="margin-top:8px">Memuat…</div>
+      </div>
+      <div class="card">
         <h2>🤖 Salin untuk AI</h2>
         <label style="margin-top:0">Data yang disalin</label>
         <select id="aiJenis"><option value="kelas">Ringkasan kelas</option><option value="jurnal">Jurnal siswa 7 hari</option><option value="anak">Satu anak</option><option value="perilaku">Catatan perilaku</option></select>
@@ -319,6 +373,7 @@
 <nav id="nav" hidden>
   <button data-t="beranda" class="on">🏠<br>Beranda</button>
   <button data-t="profil">👤<br>Profil</button>
+  <button data-t="latihan">🧠<br>Latihan</button>
   <button data-t="jurnal">✍️<br>Jurnal</button>
   <button data-t="jadwal">🗓️<br>Jadwal</button>
   <button data-t="izin">📨<br>Izin</button>
@@ -335,6 +390,10 @@
 <script>
 // GANTI dengan URL aplikasi web Apps Script (berakhiran /exec)
 var API_URL = 'https://script.google.com/macros/s/AKfycbxbzocmjwwAEaWv7nJ6hnPqUaxwXztjXu5wmtqzyaHGmsp_02wo67GI3Q32iZILvMgTPQ/exec';
+
+// Server AI Latihan Soal Pintar (proyek Apps Script terpisah, lihat latihan-ai/README.md).
+// Kosongkan untuk menyembunyikan fitur Latihan.
+var LATIHAN_URL = '';
 
 var token = '', DATA = { profil: null, info: null }, PENG = null;
 var PERAN = [['Pelaku', 'Pelaku (−)', 'neg'], ['Korban', 'Korban', ''], ['Saksi', 'Saksi', ''], ['Terlibat', 'Terlibat', ''], ['Positif', 'Positif (+)', 'pos'], ['Terlambat', 'Terlambat', 'wrn'], ['Lupa tugas/perlengkapan', 'Lupa tugas/alat', 'wrn'], ['Perlu perhatian khusus', 'Perlu perhatian', 'neg'], ['Prestasi', 'Prestasi ⭐', 'pos']];
@@ -384,7 +443,7 @@ $('btnKeluarG').addEventListener('click', function () {
   api('keluar').catch(function () {}).then(function () { keluarLokal(''); });
 });
 function keluarLokal(msg) {
-  token = ''; simpanToken(''); DATA = { profil: null, info: null };
+  token = ''; simpanToken(''); DATA = { profil: null, info: null }; if (LT) ltSelesai(false);
   $('app').hidden = true; $('nav').hidden = true; $('appGuru').hidden = true; $('navGuru').hidden = true; $('login').hidden = false;
   document.body.classList.remove('guru'); $('formMasuk').reset(); $('formGuru').reset(); tampilLogin(false); window.scrollTo(0, 0);
   if (msg) pesan($('errMasuk'), false, msg);
@@ -396,6 +455,7 @@ function mulaiApp(pesanXp) {
   Promise.all([api('beranda'), api('profil')]).then(function (h) {
     if (!h[0].ok || !h[1].ok) { keluarLokal(h[0].pesan || h[1].pesan || 'Gagal memuat.'); return; }
     DATA.info = h[0].info; DATA.profil = h[1].profil;
+    ltMuatTopik();
     isiBeranda(h[0]); isiProfil(DATA.profil); isiJadwal(DATA.info.jadwal); isiJurnal(DATA.profil);
     if (pesanXp) toast(pesanXp);
   }).catch(function () {});
@@ -622,10 +682,179 @@ $('formGuru').addEventListener('submit', function (ev) {
 });
 
 var GD = { siswa: [], misi: [] };
+// ---------------- Latihan Soal Pintar (AI)
+function apiL(aksi, data) {
+  var body = Object.assign({ aksi: aksi, token: token }, data || {});
+  return fetch(LATIHAN_URL, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); })
+    .then(function (d) { if (d && d.kadaluarsa) { keluarLokal('Sesi habis. Silakan masuk lagi.'); throw new Error('kadaluarsa'); } return d; });
+}
+var LT = null; // sesi latihan berjalan
+
+function ltMuatTopik() {
+  var box = $('ltTopik');
+  if (!LATIHAN_URL) { box.textContent = 'Fitur latihan belum diaktifkan oleh guru.'; return; }
+  box.className = 'mut'; box.textContent = 'Memuat…';
+  apiL('l_topik').then(function (d) {
+    if (!d.ok) { box.textContent = d.pesan || 'Gagal memuat topik.'; return; }
+    kosong(box);
+    if (!d.topik.length) { box.className = 'mut'; box.textContent = 'Belum ada topik latihan dari guru.'; }
+    d.topik.forEach(function (t) {
+      var b = el('button', 'lt-topik'); b.type = 'button';
+      b.appendChild(el('b', '', t.topik)); b.appendChild(el('span', 'mut', t.mapel));
+      b.addEventListener('click', function () { ltMulai(t, d); });
+      box.appendChild(b);
+    });
+    $('ltSisa').textContent = 'Sisa kuota hari ini: ' + d.sisa + ' soal.';
+  }).catch(function () { box.textContent = 'Gagal terhubung ke server latihan.'; });
+}
+
+function ltMulai(t, info) {
+  LT = { topik: t, no: 0, total: info.perSesi || 5, level: info.levelAwal || 2, hasil: [], berikut: null };
+  $('ltPilih').hidden = true; $('ltMain').hidden = false;
+  $('ltJudul').textContent = t.topik;
+  ltSoal();
+}
+
+function ltTitik() {
+  var tb = $('ltTitik'); kosong(tb);
+  for (var i = 0; i < LT.total; i++) {
+    var c = el('i', LT.hasil[i] === true ? 'b' : (LT.hasil[i] === false ? 's' : (i === LT.no ? 'n' : '')));
+    tb.appendChild(c);
+  }
+  $('ltLevel').textContent = 'Soal ' + (LT.no + 1) + ' dari ' + LT.total + ' · Tingkat ' + '⭐'.repeat(LT.level);
+}
+
+function ltAmbil(level) { return apiL('l_soal', { topikId: LT.topik.id, level: level }); }
+
+function ltSoal() {
+  var isi = $('ltIsi'); kosong(isi); ltTitik();
+  isi.appendChild(el('div', 'lt-muat', 'AI sedang membuat soal…'));
+  var sesi = LT;
+  var janji = LT.berikut && LT.berikut.level === LT.level ? LT.berikut.janji : ltAmbil(LT.level);
+  LT.berikut = null;
+  janji.then(function (d) {
+    if (LT !== sesi) return;
+    kosong(isi);
+    if (!d.ok) {
+      isi.appendChild(el('div', 'err', d.pesan || 'Gagal membuat soal.'));
+      var ul = el('button', 'btn sec', d.habis ? 'Kembali' : 'Coba lagi'); ul.type = 'button';
+      ul.addEventListener('click', function () { if (d.habis) ltSelesai(true); else ltSoal(); });
+      isi.appendChild(ul); return;
+    }
+    isi.appendChild(el('div', 'lt-soal', d.soal));
+    var tombol = [];
+    d.pilihan.forEach(function (teks, i) {
+      var b = el('button', 'lt-pil', 'ABCD'[i] + '. ' + teks); b.type = 'button';
+      b.addEventListener('click', function () { ltJawab(d, i, tombol, isi); });
+      tombol.push(b); isi.appendChild(b);
+    });
+  }).catch(function () { if (LT === sesi) { kosong(isi); isi.appendChild(el('div', 'err', 'Gagal terhubung. Periksa internet lalu coba lagi.')); } });
+}
+
+function ltJawab(d, i, tombol, isi) {
+  tombol.forEach(function (b) { b.disabled = true; });
+  var tunggu = el('div', 'lt-muat', 'Memeriksa…'); isi.appendChild(tunggu);
+  var sesi = LT;
+  apiL('l_jawab', { idSoal: d.idSoal, pilih: i }).then(function (r) {
+    if (LT !== sesi) return;
+    tunggu.remove();
+    if (!r.ok) { isi.appendChild(el('div', 'err', r.pesan || 'Gagal memeriksa.')); return; }
+    tombol[r.kunci].classList.add('benar');
+    if (!r.benar) tombol[i].classList.add('salah');
+    LT.hasil[LT.no] = r.benar;
+    var u = el('div', 'lt-umpan');
+    u.appendChild(el('b', '', r.benar ? '🎉 Benar! Hebat!' : '💡 Belum tepat, tidak apa-apa.'));
+    if (r.alasanPilihan) u.appendChild(el('div', '', r.alasanPilihan)).style.marginTop = '6px';
+    if (r.penjelasan) { var p = el('div', '', '📘 Cara mengerjakan: ' + r.penjelasan); p.style.marginTop = '8px'; u.appendChild(p); }
+    isi.appendChild(u);
+    LT.level = r.levelBerikut; LT.no++;
+    var akhir = LT.no >= LT.total;
+    if (!akhir) LT.berikut = { level: LT.level, janji: ltAmbil(LT.level) }; // siapkan soal berikut selagi membaca penjelasan
+    var lanjut = el('button', 'btn', akhir ? 'Lihat hasil' : 'Soal berikutnya →'); lanjut.type = 'button';
+    lanjut.addEventListener('click', function () { if (akhir) ltHasil(); else ltSoal(); window.scrollTo(0, 0); });
+    isi.appendChild(lanjut);
+    ltTitikSaja();
+  }).catch(function () { if (LT === sesi) { tunggu.remove(); tombol.forEach(function (b) { b.disabled = false; }); isi.appendChild(el('div', 'err', 'Gagal terhubung. Coba pilih lagi.')); } });
+}
+function ltTitikSaja() {
+  var tb = $('ltTitik'); kosong(tb);
+  for (var i = 0; i < LT.total; i++) tb.appendChild(el('i', LT.hasil[i] === true ? 'b' : (LT.hasil[i] === false ? 's' : '')));
+}
+
+function ltHasil() {
+  var isi = $('ltIsi'); kosong(isi); ltTitikSaja(); $('ltLevel').textContent = '';
+  var benar = LT.hasil.filter(function (x) { return x; }).length;
+  isi.appendChild(el('div', 'lt-bintang', '⭐'.repeat(benar) + '☆'.repeat(LT.total - benar)));
+  isi.appendChild(el('div', 'center', 'Benar ' + benar + ' dari ' + LT.total + ' · tingkat terakhir ' + LT.level));
+  isi.appendChild(el('div', 'mut center', benar === LT.total ? 'Luar biasa! Kamu siap untuk soal yang lebih menantang.' : (benar >= 3 ? 'Bagus! Latihan sekali lagi supaya makin mantap.' : 'Tetap semangat. Baca lagi penjelasannya, lalu coba lagi ya.')));
+  var t = LT.topik, lagi = el('button', 'btn', 'Latihan lagi'); lagi.type = 'button';
+  lagi.addEventListener('click', function () { var lv = LT.level; ltMulai(t, { perSesi: LT.total, levelAwal: lv }); });
+  var kembali = el('button', 'btn sec', 'Pilih topik lain'); kembali.type = 'button';
+  kembali.addEventListener('click', function () { ltSelesai(true); });
+  isi.appendChild(lagi); isi.appendChild(kembali);
+}
+
+function ltSelesai(muatUlang) {
+  LT = null; $('ltMain').hidden = true; $('ltPilih').hidden = false;
+  if (muatUlang) ltMuatTopik();
+}
+$('ltBerhenti').addEventListener('click', function () { ltSelesai(true); });
+
+// ---- guru
+function glMuat() {
+  var box = $('glTopik');
+  if (!LATIHAN_URL) { box.textContent = 'Server latihan belum dipasang. Isi LATIHAN_URL di index.html (lihat latihan-ai/README.md).'; $('glRekap').textContent = ''; return; }
+  apiL('g_l_topik_simpan', {}).then(function (d) { if (d.ok) glTampilTopik(d.topik); else box.textContent = d.pesan || 'Gagal memuat.'; }).catch(function () { box.textContent = 'Gagal terhubung ke server latihan.'; });
+  glRekap();
+}
+function glTampilTopik(list) {
+  var box = $('glTopik'); kosong(box);
+  if (!list.length) { box.className = 'mut'; box.textContent = 'Belum ada topik. Tambahkan di bawah.'; return; }
+  list.forEach(function (t) {
+    var it = el('div', 'item row');
+    var kiri = el('div'); kiri.appendChild(el('b', '', t.topik)); kiri.appendChild(el('div', 'mut', t.mapel + (t.catatan ? ' · ' + t.catatan : '') + (t.aktif ? '' : ' · nonaktif')));
+    var kanan = el('div'); kanan.style.display = 'flex'; kanan.style.gap = '6px';
+    var b1 = el('button', 'btn kecil sec', t.aktif ? 'Nonaktifkan' : 'Aktifkan'); b1.type = 'button';
+    b1.addEventListener('click', function () { b1.disabled = true; apiL('g_l_topik_simpan', { ubahId: t.id, aktif: !t.aktif }).then(function (d) { toast(d.pesan || ''); if (d.ok) glTampilTopik(d.topik); }); });
+    var b2 = el('button', 'btn kecil sec', 'Hapus'); b2.type = 'button';
+    b2.addEventListener('click', function () { if (b2.dataset.yakin) { b2.disabled = true; apiL('g_l_topik_simpan', { hapusId: t.id }).then(function (d) { toast(d.pesan || ''); if (d.ok) glTampilTopik(d.topik); }); } else { b2.dataset.yakin = '1'; b2.textContent = 'Yakin?'; } });
+    kanan.appendChild(b1); kanan.appendChild(b2);
+    it.appendChild(kiri); it.appendChild(kanan); box.appendChild(it);
+  });
+}
+$('formLTopik').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  if (!LATIHAN_URL) return pesan($('msgLTopik'), false, 'Server latihan belum dipasang.');
+  var b = ev.target.querySelector('button[type=submit]'); b.disabled = true;
+  apiL('g_l_topik_simpan', { mapel: $('glMapel').value, topikBaru: $('glTopikBaru').value, catatan: $('glCatatan').value }).then(function (d) {
+    pesan($('msgLTopik'), d.ok, d.pesan || 'Gagal.');
+    if (d.ok) { glTampilTopik(d.topik); $('glTopikBaru').value = ''; $('glCatatan').value = ''; }
+  }).catch(function () { pesan($('msgLTopik'), false, 'Gagal terhubung.'); }).then(function () { b.disabled = false; });
+});
+function glRekap() {
+  var box = $('glRekap'); box.className = 'mut'; box.textContent = 'Memuat…';
+  apiL('g_l_rekap', { hari: 7 }).then(function (d) {
+    if (!d.ok) { box.textContent = d.pesan || 'Gagal memuat.'; return; }
+    kosong(box);
+    if (!d.baris.length) { box.className = 'mut'; box.textContent = 'Belum ada siswa yang berlatih minggu ini.'; return; }
+    var h = el('div', 'lt-rek h'); ['Siswa', 'Topik', 'Soal', 'Benar', 'Tingkat'].forEach(function (x) { h.appendChild(el('span', '', x)); }); box.appendChild(h);
+    d.baris.forEach(function (r) {
+      var row = el('div', 'lt-rek');
+      row.appendChild(el('span', '', (r.no ? r.no + '. ' : '') + r.nama));
+      row.appendChild(el('span', '', r.topik));
+      row.appendChild(el('span', '', String(r.soal)));
+      row.appendChild(el('span', r.persen < 60 ? 'lo' : '', r.persen + '%'));
+      row.appendChild(el('span', '', String(r.levelTerakhir)));
+      box.appendChild(row);
+    });
+  }).catch(function () { box.textContent = 'Gagal terhubung ke server latihan.'; });
+}
+$('glMuatRekap').addEventListener('click', glRekap);
+
 function mulaiGuru() {
   document.body.classList.add('guru');
   $('login').hidden = true; $('app').hidden = true; $('nav').hidden = true; $('appGuru').hidden = false; $('navGuru').hidden = false;
-  muatRingkasan(); muatJurnalGuru(); muatIzinGuru(); muatLog(); muatAktif(); muatIngat();
+  muatRingkasan(); muatJurnalGuru(); muatIzinGuru(); muatLog(); muatAktif(); muatIngat(); glMuat();
   if (PENG) $('gKelas').textContent = 'Wali ' + PENG.kelas;
 }
 document.querySelectorAll('#navGuru button').forEach(function (b) {
