@@ -174,6 +174,7 @@ function buatSoalAI_(topik, level, hindari) {
     '- "alasan" tiap pilihan: 1-2 kalimat ramah. Untuk pilihan salah, jelaskan kesalahan berpikir yang membuat anak memilihnya, tanpa merendahkan.\n' +
     '- "penjelasan": cara mengerjakan langkah demi langkah, maksimal 4 kalimat.\n' +
     '- Pastikan hitungan benar. Periksa ulang kunci sebelum menjawab.\n' +
+    '- Periksa juga setiap "alasan": angka dan fakta yang disebut harus benar. Kalau tidak yakin dari mana kesalahan anak berasal, cukup jelaskan kenapa jawaban itu tidak tepat.\n' +
     '- Jangan memakai gambar atau tabel.\n' +
     (hindari && hindari.length ? '- Jangan mengulang soal berikut:\n' + hindari.map(function (s) { return '  * ' + s; }).join('\n') + '\n' : '');
 
