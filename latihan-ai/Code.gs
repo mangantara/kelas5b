@@ -8,7 +8,7 @@
  * Script Properties (Project Settings > Script Properties):
  *   GEMINI_KEY      : kunci API Gemini dari aistudio.google.com (WAJIB, jangan ditaruh di kode)
  *   KELAS_API_URL   : URL /exec aplikasi Kelas 5B yang sudah ada (WAJIB)
- *   GEMINI_MODEL    : opsional, bawaan "gemini-2.5-flash"
+ *   GEMINI_MODEL    : opsional, bawaan "gemini-3.5-flash-lite"
  *   MAKS_SOAL_HARIAN: opsional, bawaan 30 soal per siswa per hari
  *
  * Nama siswa TIDAK pernah dikirim ke Gemini. Gemini hanya menerima topik dan tingkat kesulitan.
@@ -161,7 +161,7 @@ var LEVEL_TEKS = {
 function buatSoalAI_(topik, level, hindari) {
   var key = prop_('GEMINI_KEY', '');
   if (!key) throw new Error('GEMINI_KEY belum diisi di Script Properties.');
-  var model = prop_('GEMINI_MODEL', 'gemini-2.5-flash');
+  var model = prop_('GEMINI_MODEL', 'gemini-3.5-flash-lite');
   var perintah =
     'Kamu guru SD kelas 5 di Indonesia (Kurikulum Merdeka). Buat SATU soal pilihan ganda.\n' +
     'Mata pelajaran: ' + topik.mapel + '\n' +

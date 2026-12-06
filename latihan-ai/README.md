@@ -14,7 +14,7 @@ Server ini adalah proyek Apps Script **terpisah**, jadi Apps Script Kelas 5B yan
    |---|---|
    | `GEMINI_KEY` | kunci dari langkah 1 |
    | `KELAS_API_URL` | URL `/exec` Apps Script Kelas 5B (sama dengan `API_URL` di `index.html`) |
-   | `GEMINI_MODEL` | opsional, bawaan `gemini-2.5-flash`. Bisa diganti `gemini-2.5-flash-lite` agar lebih hemat |
+   | `GEMINI_MODEL` | opsional, bawaan `gemini-3.5-flash-lite`. Isi nama model lain kalau Google mengganti modelnya |
    | `MAKS_SOAL_HARIAN` | opsional, bawaan `30` soal per siswa per hari |
 5. Kembali ke editor, pilih fungsi **`cobaGemini`** di atas, lalu **Run**. Izinkan akses yang diminta. Kalau berhasil, contoh soal muncul di *Execution log* dan Sheet otomatis mendapat tab **Topik** dan **Hasil**.
 6. **Deploy > New deployment > Web app.** *Execute as*: **Me**. *Who has access*: **Anyone**. Klik Deploy, lalu salin URL yang berakhiran `/exec`.
@@ -32,4 +32,4 @@ Kalau nanti `Code.gs` diperbarui, tempel ulang lalu pilih **Deploy > Manage depl
 
 ## Biaya
 
-Dengan jatah gratis Gemini, biayanya Rp0 selama masih dalam batas harian Google. Di versi berbayar, satu soal kira-kira 600 token masuk dan 400 token keluar, yaitu sekitar Rp20 dengan `gemini-2.5-flash` atau Rp4 dengan `gemini-2.5-flash-lite`.
+Dengan jatah gratis Gemini, biayanya Rp0 selama masih dalam batas harian Google. Di versi berbayar, satu soal kira-kira 600 token masuk dan 400 token keluar, yaitu beberapa rupiah saja dengan model Flash-Lite.
