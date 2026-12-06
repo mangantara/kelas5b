@@ -553,7 +553,7 @@ function isiProfil(p) {
   var a = p.xpAturan, ar = $('aturanXp'); kosong(ar); ar.className = 'mut';
   var rc = p.xpRinci;
   [['Keaktifan', rc.keaktifan, a.keaktifan + ' XP per poin'], ['Hadir', rc.hadir, a.hadir + ' XP per hari'], ['Pengingat jadi pengumuman', rc.ingat, a.ingat + ' XP (pengirim pertama)'],
-   ['Perilaku positif', rc.positif, a.positif + ' XP per catatan'], ['Jurnal harian', rc.jurnal, a.jurnal + ' XP per hari sekolah'], ['Login harian', rc.login, a.login + ' XP per hari sekolah']].forEach(function (x) {
+   ['Perilaku positif', rc.positif, a.positif + ' XP per catatan'], ['Jurnal harian', rc.jurnal, a.jurnal + ' XP per hari sekolah'], ['Login harian', rc.login, a.login + ' XP per hari sekolah']].concat(a.latihan ? [['Latihan Soal Pintar', rc.latihan || 0, a.latihan + ' XP per jawaban benar (maks 10 sehari)']] : []).forEach(function (x) {
     var r2 = el('div', 'row'); r2.style.padding = '4px 0'; r2.appendChild(el('span', '', x[0] + ' (' + x[2] + ')')); r2.appendChild(el('b', '', x[1] + ' XP')); ar.appendChild(r2);
   });
   ar.appendChild(el('div', '', 'Setiap 100 XP naik satu level.'));

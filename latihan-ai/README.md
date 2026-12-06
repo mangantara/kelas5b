@@ -21,6 +21,13 @@ Server ini adalah proyek Apps Script **terpisah**, jadi Apps Script Kelas 5B yan
 7. Di `index.html` repo ini, isi baris `var LATIHAN_URL = '';` dengan URL dari langkah 6, lalu simpan (commit).
 8. Masuk sebagai guru, buka menu **AI**, lalu tambah topik pertama. Topik langsung muncul di menu **Latihan** siswa.
 
+### XP dari latihan (opsional)
+
+Supaya jawaban benar menambah XP siswa (1 XP per jawaban benar, maksimal 10 XP sehari):
+1. Salin ID Sheet Latihan, yaitu bagian URL di antara `/d/` dan `/edit`.
+2. Di proyek Apps Script **kelas5b yang lama**, tempel isi [`apps-script/Code.gs`](../apps-script/Code.gs) yang terbaru, lalu tambahkan Script Property `LATIHAN_SHEET_ID` berisi ID tadi.
+3. Jalankan fungsi apa saja sekali (misalnya `doGet`) dan izinkan akses Sheet baru, lalu **Deploy > Manage deployments > Edit > Version: New version**.
+
 Kalau nanti `Code.gs` diperbarui, tempel ulang lalu pilih **Deploy > Manage deployments > Edit > Version: New version** supaya URL-nya tetap sama.
 
 ## Pengaman
