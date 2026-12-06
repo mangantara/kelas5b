@@ -32,4 +32,4 @@ Kalau nanti `Code.gs` diperbarui, tempel ulang lalu pilih **Deploy > Manage depl
 
 ## Biaya
 
-Dengan jatah gratis Gemini, biayanya Rp0 selama masih dalam batas harian Google. Di versi berbayar, satu soal kira-kira 600 token masuk dan 400 token keluar, yaitu sekitar Rp15 dengan `gemini-2.5-flash` atau Rp3 dengan `gemini-2.5-flash-lite`.
+Dengan jatah gratis Gemini, biayanya Rp0 selama masih dalam batas harian Google. Di versi berbayar, satu soal kira-kira 600 token masuk dan 400 token keluar, yaitu sekitar Rp20 dengan `gemini-2.5-flash` atau Rp4 dengan `gemini-2.5-flash-lite`.
