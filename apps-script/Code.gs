@@ -11,8 +11,9 @@
 //              PR, Pengumuman, Catatan Perilaku, Data Siswa, Misi Kelas,
 //              Pengingat, Tindak Lanjut, Log Guru (guru)
 // GURU: Project Settings > Script Properties > tambah GURU_PASSWORD = kata sandi Mang.
-// LATIHAN (opsional): Script Properties > LATIHAN_SHEET_ID = ID Google Sheet Latihan Soal Pintar
-//         (bagian URL Sheet di antara /d/ dan /edit). XP latihan dihitung dari tab Hasil di sana.
+// LATIHAN SOAL PINTAR (AI): Script Properties > GEMINI_KEY = kunci dari aistudio.google.com
+//         (opsional GEMINI_MODEL, bawaan gemini-3.5-flash-lite; MAKS_SOAL_HARIAN, bawaan 30).
+//         Tab Latihan Topik & Latihan Hasil dibuat otomatis. Tes dulu dengan fungsi cobaGemini.
 // Tab Jurnal & Disiplin lama TIDAK pernah dibaca.
 // =====================================================================
 
@@ -130,6 +131,9 @@ function doPost(e) {
       case 'target_baru': return out_(tulis_(function () { return targetBaru_(s.no, p); }));
       case 'target_nilai': return out_(tulis_(function () { return targetNilai_(s.no, p); }));
       case 'izin_kirim': return out_(tulis_(function () { return izinKirim_(s.no, p); }));
+      case 'l_topik': return out_(lTopik_(s.no));
+      case 'l_soal': return out_(lSoal_(s.no, p));
+      case 'l_jawab': return out_(tulis_(function () { return lJawab_(s.no, p); }));
     }
     return out_({ ok: false, pesan: 'Aksi tidak tersedia.' });
   } catch (err) {
@@ -203,24 +207,17 @@ function rentetanTerbaik_(setTgl) {
 
 // Latihan Soal Pintar: XP = jumlah jawaban benar per hari (maks LATIHAN_XP_MAKS_HARIAN), per nomor absen.
 function latihanXp_() {
-  var hasil = {};
-  var id = PropertiesService.getScriptProperties().getProperty('LATIHAN_SHEET_ID');
-  if (!id) return hasil;
-  try {
-    var sh = SpreadsheetApp.openById(id).getSheetByName('Hasil');
-    if (!sh) return hasil;
-    var d = sh.getDataRange().getValues(), perHari = {};
-    for (var i = 1; i < d.length; i++) {
-      var no = parseInt(d[i][2], 10), t = tgl_(d[i][1]) || tgl_(d[i][0]);
-      if (!no || !t || +d[i][7] !== 1) continue;
-      var k = no + '|' + t;
-      perHari[k] = (perHari[k] || 0) + 1;
-    }
-    Object.keys(perHari).forEach(function (k) {
-      var no = +k.split('|')[0];
-      hasil[no] = (hasil[no] || 0) + Math.min(LATIHAN_XP_MAKS_HARIAN, perHari[k]);
-    });
-  } catch (e) {}
+  var hasil = {}, d = tab_('Latihan Hasil'), perHari = {};
+  for (var i = 1; i < d.length; i++) {
+    var no = parseInt(d[i][2], 10), t = tgl_(d[i][1]) || tgl_(d[i][0]);
+    if (!no || !t || +d[i][7] !== 1) continue;
+    var k = no + '|' + t;
+    perHari[k] = (perHari[k] || 0) + 1;
+  }
+  Object.keys(perHari).forEach(function (k) {
+    var no = +k.split('|')[0];
+    hasil[no] = (hasil[no] || 0) + Math.min(LATIHAN_XP_MAKS_HARIAN, perHari[k]);
+  });
   return hasil;
 }
 
@@ -329,7 +326,7 @@ function muat_() {
   klasterIngat_().forEach(function (c) {
     if (c.nos.length >= amb) c.nos.slice(0, amb).forEach(function (no) { m.ingat[no] = (m.ingat[no] || 0) + 1; });
   });
-  // Latihan Soal Pintar (Sheet terpisah)
+  // Latihan Soal Pintar
   m.latihan = latihanXp_();
   _muat = m;
   return m;
@@ -498,6 +495,8 @@ function guruRouter_(p) {
     case 'g_ai': return gAi_(p);
     case 'g_ai_simpan': return tulis_(function () { return gAiSimpan_(p); });
     case 'g_log': return gLog_();
+    case 'g_l_topik_simpan': return tulis_(function () { return gLTopik_(p); });
+    case 'g_l_rekap': return gLRekap_(p);
   }
   return { ok: false, pesan: 'Aksi tidak tersedia.' };
 }
@@ -829,4 +828,174 @@ function gLog_() {
   for (var i = Math.max(1, l.length - 40); i < l.length; i++) a.push({ waktu: String(l[i][0]), aksi: String(l[i][1]), detail: String(l[i][2] || '') });
   for (var j = Math.max(1, t.length - 15); j < t.length; j++) b.push({ tanggal: tgl_(t[j][0]), untuk: String(t[j][1]), isi: String(t[j][2] || '') });
   return { ok: true, log: a.reverse(), tindak: b.reverse() };
+}
+
+// =====================================================================
+// LATIHAN SOAL PINTAR (Gemini). Nama siswa tidak pernah dikirim ke Gemini.
+// =====================================================================
+var L_SOAL_PER_SESI = 5, L_LEVEL_AWAL = 2, L_LEVEL_MAKS = 5, L_BATAS_GLOBAL = 1500;
+var L_LEVEL_TEKS = {
+  1: 'sangat mudah (pengenalan, satu langkah, angka kecil)',
+  2: 'mudah (satu langkah)',
+  3: 'sedang (dua langkah atau soal cerita pendek)',
+  4: 'menantang (soal cerita dua sampai tiga langkah)',
+  5: 'sulit (penalaran, soal cerita bertingkat, setara olimpiade SD tingkat dasar)'
+};
+var L_SKEMA = {
+  type: 'OBJECT',
+  properties: {
+    soal: { type: 'STRING' },
+    pilihan: { type: 'ARRAY', items: { type: 'OBJECT', properties: { teks: { type: 'STRING' }, benar: { type: 'BOOLEAN' }, alasan: { type: 'STRING' } }, required: ['teks', 'benar', 'alasan'] } },
+    penjelasan: { type: 'STRING' }
+  },
+  required: ['soal', 'pilihan', 'penjelasan']
+};
+
+function lProp_(k, bawaan) {
+  var v = PropertiesService.getScriptProperties().getProperty(k);
+  return v === null || v === '' ? bawaan : v;
+}
+function lShTopik_() { return sheetAda_('Latihan Topik', ['id', 'mapel', 'topik', 'catatan', 'aktif', 'dibuat']); }
+function lShHasil_() { return sheetAda_('Latihan Hasil', ['waktu', 'tanggal', 'no', 'nama', 'topikId', 'topik', 'level', 'benar', 'soal', 'jawaban', 'kunci']); }
+
+function lDaftarTopik_(semua) {
+  var v = lShTopik_().getDataRange().getValues(), out = [];
+  for (var i = 1; i < v.length; i++) {
+    if (!v[i][0]) continue;
+    var aktif = v[i][4] === true || /^(true|ya)$/i.test(String(v[i][4]));
+    if (!semua && !aktif) continue;
+    out.push({ id: String(v[i][0]), mapel: String(v[i][1]), topik: String(v[i][2]), catatan: String(v[i][3] || ''), aktif: aktif });
+  }
+  return out;
+}
+function lCariTopik_(id) {
+  var t = lDaftarTopik_(false);
+  for (var i = 0; i < t.length; i++) if (t[i].id === String(id)) return t[i];
+  return null;
+}
+
+function lKuota_(no) {
+  var p = PropertiesService.getScriptProperties(), hari = hariIni_();
+  var kS = 'q_' + hari + '_' + no, kG = 'q_' + hari + '_semua';
+  var nS = +(p.getProperty(kS) || 0), nG = +(p.getProperty(kG) || 0), maks = +lProp_('MAKS_SOAL_HARIAN', 30);
+  return {
+    sisa: Math.max(0, maks - nS),
+    penuh: nS >= maks || nG >= L_BATAS_GLOBAL,
+    pakai: function () {
+      if (nG === 0) { // soal pertama hari ini: bersihkan hitungan hari sebelumnya
+        p.getKeys().forEach(function (k) { if (k.indexOf('q_') === 0 && k.indexOf('q_' + hari + '_') !== 0) p.deleteProperty(k); });
+      }
+      p.setProperty(kS, String(nS + 1)); p.setProperty(kG, String(nG + 1));
+    }
+  };
+}
+
+function lBuatSoal_(topik, level, hindari) {
+  var key = lProp_('GEMINI_KEY', '');
+  if (!key) throw new Error('GEMINI_KEY belum diisi di Script Properties.');
+  var model = lProp_('GEMINI_MODEL', 'gemini-3.5-flash-lite');
+  var perintah =
+    'Kamu guru SD kelas 5 di Indonesia (Kurikulum Merdeka). Buat SATU soal pilihan ganda.\n' +
+    'Mata pelajaran: ' + topik.mapel + '\n' +
+    'Topik: ' + topik.topik + '\n' +
+    (topik.catatan ? 'Catatan guru: ' + topik.catatan + '\n' : '') +
+    'Tingkat kesulitan: ' + level + ' dari 5, yaitu ' + L_LEVEL_TEKS[level] + '.\n' +
+    'Aturan:\n' +
+    '- Bahasa Indonesia sederhana untuk anak 10-11 tahun. Soal maksimal 3 kalimat. Konteks sehari-hari di Indonesia (Bali boleh).\n' +
+    '- Tepat 4 pilihan, tepat SATU yang benar. Pilihan salah dibuat dari kesalahan yang sering dilakukan siswa.\n' +
+    '- "alasan" tiap pilihan: 1-2 kalimat ramah. Untuk pilihan salah, jelaskan kesalahan berpikir yang membuat anak memilihnya, tanpa merendahkan.\n' +
+    '- "penjelasan": cara mengerjakan langkah demi langkah, maksimal 4 kalimat.\n' +
+    '- Pastikan hitungan benar. Periksa ulang kunci sebelum menjawab.\n' +
+    '- Periksa juga setiap "alasan": angka dan fakta yang disebut harus benar. Kalau tidak yakin dari mana kesalahan anak berasal, cukup jelaskan kenapa jawaban itu tidak tepat.\n' +
+    '- Jangan memakai gambar atau tabel.\n' +
+    (hindari && hindari.length ? '- Jangan mengulang soal berikut:\n' + hindari.map(function (x) { return '  * ' + x; }).join('\n') + '\n' : '');
+  var body = {
+    contents: [{ role: 'user', parts: [{ text: perintah }] }],
+    generationConfig: { temperature: 0.9, responseMimeType: 'application/json', responseSchema: L_SKEMA, maxOutputTokens: 1200 }
+  };
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+  var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('Gemini menolak (' + r.getResponseCode() + '): ' + r.getContentText().slice(0, 200));
+  var d = JSON.parse(r.getContentText());
+  var c = d.candidates && d.candidates[0], teks = c && c.content && c.content.parts && c.content.parts[0] && c.content.parts[0].text;
+  if (!teks) throw new Error('Gemini tidak memberi jawaban.');
+  var soal = JSON.parse(teks);
+  var jml = (soal.pilihan || []).filter(function (x) { return x.benar; }).length;
+  if (!soal.soal || !soal.pilihan || soal.pilihan.length !== 4 || jml !== 1) throw new Error('Format soal tidak sesuai.');
+  return soal;
+}
+
+function lTopik_(no) {
+  return { ok: true, topik: lDaftarTopik_(false), sisa: lKuota_(no).sisa, perSesi: L_SOAL_PER_SESI, levelAwal: L_LEVEL_AWAL };
+}
+
+function lSoal_(no, p) {
+  var t = lCariTopik_(p.topikId);
+  if (!t) return { ok: false, pesan: 'Topik ini sudah tidak aktif.' };
+  var q = lKuota_(no);
+  if (q.penuh) return { ok: false, habis: true, pesan: 'Kuota latihan hari ini sudah habis. Lanjut besok ya! 💪' };
+  var level = Math.max(1, Math.min(L_LEVEL_MAKS, +p.level || L_LEVEL_AWAL));
+  var cache = CacheService.getScriptCache(), kRiw = 'lriw_' + no + '_' + t.id, riw = JSON.parse(cache.get(kRiw) || '[]');
+  var soal = null, galat = null;
+  for (var coba = 0; coba < 2 && !soal; coba++) { try { soal = lBuatSoal_(t, level, riw.slice(-8)); } catch (e) { galat = e; } }
+  if (!soal) return { ok: false, pesan: 'AI sedang sibuk. Coba lagi sebentar. (' + (galat ? galat.message : '') + ')' };
+  q.pakai();
+  riw.push(soal.soal.slice(0, 160)); cache.put(kRiw, JSON.stringify(riw.slice(-12)), 21600);
+  var pil = soal.pilihan.slice();
+  for (var i = pil.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = pil[i]; pil[i] = pil[j]; pil[j] = x; }
+  var id = Utilities.getUuid();
+  cache.put('lsoal_' + id, JSON.stringify({ no: no, topik: t, level: level, soal: soal.soal, pilihan: pil, penjelasan: soal.penjelasan }), 7200);
+  return { ok: true, idSoal: id, level: level, soal: soal.soal, pilihan: pil.map(function (x) { return x.teks; }) };
+}
+
+function lJawab_(no, p) {
+  var cache = CacheService.getScriptCache(), raw = cache.get('lsoal_' + String(p.idSoal).slice(0, 60));
+  if (!raw) return { ok: false, pesan: 'Soal sudah kedaluwarsa. Ambil soal baru ya.' };
+  var d = JSON.parse(raw);
+  if (d.no !== no) return { ok: false, pesan: 'Soal ini bukan milikmu.' };
+  cache.remove('lsoal_' + p.idSoal); // satu soal hanya bisa dijawab sekali
+  var pilih = parseInt(p.pilih, 10), kunci = -1;
+  d.pilihan.forEach(function (x, i) { if (x.benar) kunci = i; });
+  var benar = pilih === kunci;
+  lShHasil_().appendRow([new Date(), hariIni_(), no, namaDari_(no), d.topik.id, d.topik.topik, d.level, benar ? 1 : 0,
+    bersih_(d.soal, 500), d.pilihan[pilih] ? bersih_(d.pilihan[pilih].teks, 200) : '', bersih_(d.pilihan[kunci].teks, 200)]);
+  return { ok: true, benar: benar, kunci: kunci, alasanPilihan: d.pilihan[pilih] ? d.pilihan[pilih].alasan : '',
+    penjelasan: d.penjelasan, levelBerikut: Math.max(1, Math.min(L_LEVEL_MAKS, d.level + (benar ? 1 : -1))) };
+}
+
+function gLTopik_(p) {
+  var sh = lShTopik_();
+  if (p.hapusId || p.ubahId) {
+    var v = sh.getDataRange().getValues();
+    for (var i = 1; i < v.length; i++) {
+      if (String(v[i][0]) === String(p.hapusId)) { sh.deleteRow(i + 1); logGuru_('Latihan', 'hapus topik ' + v[i][2]); return { ok: true, pesan: 'Topik dihapus.', topik: lDaftarTopik_(true) }; }
+      if (String(v[i][0]) === String(p.ubahId)) { sh.getRange(i + 1, 5).setValue(!!p.aktif); return { ok: true, pesan: p.aktif ? 'Topik diaktifkan.' : 'Topik dinonaktifkan.', topik: lDaftarTopik_(true) }; }
+    }
+    return { ok: false, pesan: 'Topik tidak ditemukan.' };
+  }
+  if (p.topikBaru === undefined) return { ok: true, topik: lDaftarTopik_(true) };
+  var mapel = bersih_(p.mapel, 60), topik = bersih_(p.topikBaru, 120), cat = bersih_(p.catatan, 300);
+  if (!mapel || !topik) return { ok: false, pesan: 'Isi mata pelajaran dan topik.' };
+  sh.appendRow([Utilities.getUuid().slice(0, 8), mapel, topik, cat, true, new Date()]);
+  logGuru_('Latihan', 'topik baru ' + topik);
+  return { ok: true, pesan: 'Topik ditambahkan dan langsung muncul di aplikasi siswa.', topik: lDaftarTopik_(true) };
+}
+
+function gLRekap_(p) {
+  var hari = parseInt(p.hari, 10) || 7, awal = geser_(hariIni_(), -(hari - 1)), v = tab_('Latihan Hasil'), sm = siswaMap_(), per = {};
+  for (var i = 1; i < v.length; i++) {
+    var t = tgl_(v[i][1]) || tgl_(v[i][0]); if (!t || t < awal) continue;
+    var no = parseInt(v[i][2], 10), k = no + '|' + v[i][5];
+    if (!per[k]) per[k] = { no: no, nama: sm[no] ? (sm[no].panggilan || sm[no].nama) : String(v[i][3]), topik: String(v[i][5]), soal: 0, benar: 0, levelTerakhir: 0 };
+    per[k].soal++; per[k].benar += +v[i][7]; per[k].levelTerakhir = +v[i][6];
+  }
+  var baris = Object.keys(per).map(function (k) { var r = per[k]; r.persen = Math.round(r.benar / r.soal * 100); return r; });
+  baris.sort(function (a, b) { return a.no - b.no || (a.topik < b.topik ? -1 : 1); });
+  return { ok: true, hari: hari, baris: baris };
+}
+
+/** Jalankan sekali dari editor untuk mengecek kunci Gemini dan membuat tab Latihan. */
+function cobaGemini() {
+  lShTopik_(); lShHasil_();
+  Logger.log(JSON.stringify(lBuatSoal_({ mapel: 'Matematika', topik: 'Pecahan senilai', catatan: '' }, 2, []), null, 2));
 }

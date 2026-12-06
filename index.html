@@ -391,10 +391,6 @@
 // GANTI dengan URL aplikasi web Apps Script (berakhiran /exec)
 var API_URL = 'https://script.google.com/macros/s/AKfycbxbzocmjwwAEaWv7nJ6hnPqUaxwXztjXu5wmtqzyaHGmsp_02wo67GI3Q32iZILvMgTPQ/exec';
 
-// Server AI Latihan Soal Pintar (proyek Apps Script terpisah, lihat latihan-ai/README.md).
-// Kosongkan untuk menyembunyikan fitur Latihan.
-var LATIHAN_URL = '';
-
 var token = '', DATA = { profil: null, info: null }, PENG = null;
 var PERAN = [['Pelaku', 'Pelaku (−)', 'neg'], ['Korban', 'Korban', ''], ['Saksi', 'Saksi', ''], ['Terlibat', 'Terlibat', ''], ['Positif', 'Positif (+)', 'pos'], ['Terlambat', 'Terlambat', 'wrn'], ['Lupa tugas/perlengkapan', 'Lupa tugas/alat', 'wrn'], ['Perlu perhatian khusus', 'Perlu perhatian', 'neg'], ['Prestasi', 'Prestasi ⭐', 'pos']];
 var HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -683,16 +679,11 @@ $('formGuru').addEventListener('submit', function (ev) {
 
 var GD = { siswa: [], misi: [] };
 // ---------------- Latihan Soal Pintar (AI)
-function apiL(aksi, data) {
-  var body = Object.assign({ aksi: aksi, token: token }, data || {});
-  return fetch(LATIHAN_URL, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); })
-    .then(function (d) { if (d && d.kadaluarsa) { keluarLokal('Sesi habis. Silakan masuk lagi.'); throw new Error('kadaluarsa'); } return d; });
-}
+var apiL = function (aksi, data) { return api(aksi, data); }; // Latihan memakai Apps Script yang sama
 var LT = null; // sesi latihan berjalan
 
 function ltMuatTopik() {
   var box = $('ltTopik');
-  if (!LATIHAN_URL) { box.textContent = 'Fitur latihan belum diaktifkan oleh guru.'; return; }
   box.className = 'mut'; box.textContent = 'Memuat…';
   apiL('l_topik').then(function (d) {
     if (!d.ok) { box.textContent = d.pesan || 'Gagal memuat topik.'; return; }
@@ -705,7 +696,7 @@ function ltMuatTopik() {
       box.appendChild(b);
     });
     $('ltSisa').textContent = 'Sisa kuota hari ini: ' + d.sisa + ' soal.';
-  }).catch(function () { box.textContent = 'Gagal terhubung ke server latihan.'; });
+  }).catch(function () { box.textContent = 'Gagal memuat latihan.'; });
 }
 
 function ltMulai(t, info) {
@@ -803,8 +794,7 @@ $('ltBerhenti').addEventListener('click', function () { ltSelesai(true); });
 // ---- guru
 function glMuat() {
   var box = $('glTopik');
-  if (!LATIHAN_URL) { box.textContent = 'Server latihan belum dipasang. Isi LATIHAN_URL di index.html (lihat latihan-ai/README.md).'; $('glRekap').textContent = ''; return; }
-  apiL('g_l_topik_simpan', {}).then(function (d) { if (d.ok) glTampilTopik(d.topik); else box.textContent = d.pesan || 'Gagal memuat.'; }).catch(function () { box.textContent = 'Gagal terhubung ke server latihan.'; });
+  apiL('g_l_topik_simpan', {}).then(function (d) { if (d.ok) glTampilTopik(d.topik); else box.textContent = d.pesan || 'Gagal memuat.'; }).catch(function () { box.textContent = 'Gagal memuat latihan.'; });
   glRekap();
 }
 function glTampilTopik(list) {
@@ -824,7 +814,6 @@ function glTampilTopik(list) {
 }
 $('formLTopik').addEventListener('submit', function (ev) {
   ev.preventDefault();
-  if (!LATIHAN_URL) return pesan($('msgLTopik'), false, 'Server latihan belum dipasang.');
   var b = ev.target.querySelector('button[type=submit]'); b.disabled = true;
   apiL('g_l_topik_simpan', { mapel: $('glMapel').value, topikBaru: $('glTopikBaru').value, catatan: $('glCatatan').value }).then(function (d) {
     pesan($('msgLTopik'), d.ok, d.pesan || 'Gagal.');
@@ -847,7 +836,7 @@ function glRekap() {
       row.appendChild(el('span', '', String(r.levelTerakhir)));
       box.appendChild(row);
     });
-  }).catch(function () { box.textContent = 'Gagal terhubung ke server latihan.'; });
+  }).catch(function () { box.textContent = 'Gagal memuat latihan.'; });
 }
 $('glMuatRekap').addEventListener('click', glRekap);
 
