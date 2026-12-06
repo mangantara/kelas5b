@@ -833,7 +833,7 @@ function gLog_() {
 // =====================================================================
 // LATIHAN SOAL PINTAR (Gemini). Nama siswa tidak pernah dikirim ke Gemini.
 // =====================================================================
-var L_SOAL_PER_SESI = 5, L_LEVEL_AWAL = 2, L_LEVEL_MAKS = 5, L_BATAS_GLOBAL = 1500;
+var L_SOAL_PER_SESI = 5, L_LEVEL_AWAL = 2, L_LEVEL_MAKS = 5;
 var L_LEVEL_TEKS = {
   1: 'sangat mudah (pengenalan, satu langkah, angka kecil)',
   2: 'mudah (satu langkah)',
@@ -877,10 +877,10 @@ function lCariTopik_(id) {
 function lKuota_(no) {
   var p = PropertiesService.getScriptProperties(), hari = hariIni_();
   var kS = 'q_' + hari + '_' + no, kG = 'q_' + hari + '_semua';
-  var nS = +(p.getProperty(kS) || 0), nG = +(p.getProperty(kG) || 0), maks = +lProp_('MAKS_SOAL_HARIAN', 30);
+  var nS = +(p.getProperty(kS) || 0), nG = +(p.getProperty(kG) || 0), maks = +lProp_('MAKS_SOAL_HARIAN', 15), batas = +lProp_('BATAS_SOAL_KELAS', 480);
   return {
     sisa: Math.max(0, maks - nS),
-    penuh: nS >= maks || nG >= L_BATAS_GLOBAL,
+    penuh: nS >= maks || nG >= batas,
     pakai: function () {
       if (nG === 0) { // soal pertama hari ini: bersihkan hitungan hari sebelumnya
         p.getKeys().forEach(function (k) { if (k.indexOf('q_') === 0 && k.indexOf('q_' + hari + '_') !== 0) p.deleteProperty(k); });
@@ -915,6 +915,7 @@ function lBuatSoal_(topik, level, hindari) {
   };
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
   var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
+  if (r.getResponseCode() === 429) throw new Error('Terlalu banyak teman yang sedang berlatih. Tunggu satu menit lalu coba lagi.');
   if (r.getResponseCode() !== 200) throw new Error('Gemini menolak (' + r.getResponseCode() + '): ' + r.getContentText().slice(0, 200));
   var d = JSON.parse(r.getContentText());
   var c = d.candidates && d.candidates[0], teks = c && c.content && c.content.parts && c.content.parts[0] && c.content.parts[0].text;
@@ -938,7 +939,7 @@ function lSoal_(no, p) {
   var cache = CacheService.getScriptCache(), kRiw = 'lriw_' + no + '_' + t.id, riw = JSON.parse(cache.get(kRiw) || '[]');
   var soal = null, galat = null;
   for (var coba = 0; coba < 2 && !soal; coba++) { try { soal = lBuatSoal_(t, level, riw.slice(-8)); } catch (e) { galat = e; } }
-  if (!soal) return { ok: false, pesan: 'AI sedang sibuk. Coba lagi sebentar. (' + (galat ? galat.message : '') + ')' };
+  if (!soal) return { ok: false, pesan: galat && /Terlalu banyak/.test(galat.message) ? galat.message : 'AI sedang sibuk. Coba lagi sebentar. (' + (galat ? galat.message : '') + ')' };
   q.pakai();
   riw.push(soal.soal.slice(0, 160)); cache.put(kRiw, JSON.stringify(riw.slice(-12)), 21600);
   var pil = soal.pilihan.slice();

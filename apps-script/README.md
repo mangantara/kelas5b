@@ -13,11 +13,12 @@
 | `GURU_PASSWORD` | kata sandi masuk guru (wajib) |
 | `GEMINI_KEY` | kunci API dari https://aistudio.google.com (wajib untuk Latihan). Jangan ditaruh di kode atau GitHub |
 | `GEMINI_MODEL` | opsional, bawaan `gemini-3.5-flash-lite` |
-| `MAKS_SOAL_HARIAN` | opsional, bawaan `30` soal per siswa per hari |
+| `MAKS_SOAL_HARIAN` | opsional, bawaan `15` soal per siswa per hari |
+| `BATAS_SOAL_KELAS` | opsional, bawaan `480` soal per hari untuk seluruh kelas (jatah gratis Gemini 500 per hari) |
 
 ## Latihan Soal Pintar
 - Setelah `GEMINI_KEY` diisi, jalankan fungsi **`cobaGemini`** sekali dari editor. Izinkan akses yang diminta (untuk menghubungi Gemini). Contoh soal akan muncul di *Execution log*, dan tab **Latihan Topik** serta **Latihan Hasil** dibuat otomatis.
 - Guru menambah topik di menu **AI** halaman guru. Siswa berlatih di menu **🧠 Latihan**.
 - Tingkat soal naik kalau jawaban benar dan turun kalau salah (1 sampai 5). Setiap pilihan salah diberi penjelasan.
 - XP: 1 per jawaban benar, maksimal 10 sehari.
-- Pengaman: nama siswa tidak dikirim ke Gemini, kunci jawaban hanya ada di server, satu soal hanya bisa dijawab sekali, kuota per siswa, dan batas 1.500 soal per hari untuk seluruh kelas.
+- Pengaman: nama siswa tidak dikirim ke Gemini, kunci jawaban hanya ada di server, satu soal hanya bisa dijawab sekali, kuota per siswa, dan batas soal per hari untuk seluruh kelas.
