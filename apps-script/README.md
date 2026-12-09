@@ -20,7 +20,7 @@
 - **Siswa** (menu 📚 Tugas): melihat bintang, XP maksimal, dan sisa hari sejak awal. Setiap soal dijawab sekali, dan pembahasan langsung muncul. Siswa boleh berhenti lalu melanjutkan nanti.
 - **XP = XP tugas × (benar ÷ jumlah soal)**, dibulatkan. Contoh: tugas 30 XP dengan 4 dari 5 benar mendapat 24 XP.
 - **Rekap** siswa × tugas untuk 4 minggu terakhir ada di menu AI halaman guru.
-- Soal sama untuk semua anak, tetapi urutan pilihan diacak per anak. Kunci jawaban tidak pernah dikirim ke HP siswa sebelum anak menjawab. Nama siswa tidak dikirim ke Gemini.
+- Soal sama untuk semua anak, tetapi urutan pilihan diacak per anak. Supaya respons instan, kunci dan pembahasan dikirim tersamar saat tugas dibuka; jawaban disimpan ke server di latar belakang dan XP tetap dihitung server dari jawaban pertama. Nama siswa tidak dikirim ke Gemini.
 - Mengubah XP per bintang atau lama tugas: ubah `TUGAS_XP` dan `TUGAS_HARI` di bagian atas `Code.gs`.
 
 ## Masuk sebagai siswa (mode guru)

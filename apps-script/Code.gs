@@ -1081,6 +1081,7 @@ function tList_(no, pv) {
   return { ok: true, tugas: l, xpTingkat: TUGAS_XP };
 }
 
+function tSamar_(o) { return Utilities.base64Encode(JSON.stringify(o), Utilities.Charset.UTF_8).split('').reverse().join(''); }
 function tBuka_(no, p, pv) {
   var t = tCari_(p.id);
   if (!t || t.status !== 'terbit') return { ok: false, pesan: 'Tugas tidak ditemukan.' };
@@ -1090,6 +1091,9 @@ function tBuka_(no, p, pv) {
     var u = tUrutan_(no, t.id, i), o = { soal: q.soal, pilihan: u.map(function (x) { return q.pilihan[x].teks; }) };
     if (i in jw || !tAktif_(t)) { // sudah dijawab atau tugas tertutup: tampilkan pembahasan
       o.sudah = i in jw; o.benar = jw[i] === 1; o.kunci = u.indexOf(q.pilihan.map(function (x) { return x.benar; }).indexOf(true)); o.penjelasan = q.penjelasan;
+    } else if (bisa) { // umpan balik dikirim tersamar supaya layar bisa langsung menjawab; nilai tetap dihitung server
+      o.x = tSamar_({ k: u.indexOf(q.pilihan.map(function (x) { return x.benar; }).indexOf(true)), p: q.penjelasan,
+        a: u.map(function (x) { return q.pilihan[x].alasan || ''; }) });
     }
     return o;
   });

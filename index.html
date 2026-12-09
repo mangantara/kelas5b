@@ -758,27 +758,57 @@ function ltSoal(i) {
   });
 }
 
+// Umpan balik langsung dari data tersamar (dikirim saat tugas dibuka), jawaban disimpan ke server di latar belakang.
+var ANTRE = 0;
+function ltSamar(x) { try { return JSON.parse(decodeURIComponent(escape(atob(x.split('').reverse().join(''))))); } catch (e) { return null; } }
 function ltJawab(i, k, tombol) {
   tombol.forEach(function (b) { b.disabled = true; });
+  var q = LT.soal[i], h = q.x ? ltSamar(q.x) : null;
+  if (!h) return ltJawabServer(i, k, tombol);
+  var benar = k === h.k, sk = LT.skor || { dijawab: 0, benar: 0 }, n = LT.soal.length;
+  var dj = sk.dijawab + 1, bn = sk.benar + (benar ? 1 : 0);
+  LT.skor = { dijawab: dj, benar: bn, selesai: dj >= n, xp: Math.round(LT.tugas.xp * bn / n) };
+  ltUmpan(i, k, tombol, { benar: benar, kunci: h.k, alasanPilihan: h.a[k], penjelasan: h.p });
+  ltKirim(LT, i, k, 0);
+}
+function ltKirim(lt, i, k, coba) {
+  if (!coba) ANTRE++;
+  apiL('t_jawab', { id: lt.tugas.id, nomor: i, pilih: k }).then(function (r) {
+    ANTRE--;
+    if (r.ok) { if (r.skor) lt.skor = r.skor; }
+    else if (!/sudah kamu jawab/.test(r.pesan || '')) { lt.gagal = true; toast(r.pesan || 'Jawaban gagal tersimpan.'); }
+  }).catch(function (e) {
+    if (e && e.message === 'kadaluarsa') { ANTRE--; return; }
+    if (coba < 3) return setTimeout(function () { ltKirim(lt, i, k, coba + 1); }, 1500 * (coba + 1));
+    ANTRE--; lt.gagal = true; toast('Jawaban gagal tersimpan. Periksa internet.');
+  });
+}
+function ltJawabServer(i, k, tombol) {
   var isi = $('ltIsi'), tunggu = el('div', 'lt-muat', 'Memeriksa…'); isi.appendChild(tunggu);
   apiL('t_jawab', { id: LT.tugas.id, nomor: i, pilih: k }).then(function (r) {
     tunggu.remove();
     if (!r.ok) { isi.appendChild(el('div', 'err', r.pesan || 'Gagal.')); var kb = el('button', 'btn sec', 'Kembali'); kb.type = 'button'; kb.addEventListener('click', function () { ltBuka(LT.tugas.id); }); isi.appendChild(kb); return; }
-    tombol[r.kunci].classList.add('benar'); if (!r.benar) tombol[k].classList.add('salah');
-    var q = LT.soal[i]; q.sudah = true; q.benar = r.benar; q.kunci = r.kunci; q.penjelasan = r.penjelasan; LT.skor = r.skor;
-    ltTitik(-1);
-    var u = el('div', 'lt-umpan'); u.appendChild(el('b', '', r.benar ? '🎉 Benar! Hebat!' : '💡 Belum tepat, tidak apa-apa.'));
-    if (r.alasanPilihan) { var a = el('div', '', r.alasanPilihan); a.style.marginTop = '6px'; u.appendChild(a); }
-    if (r.penjelasan) { var pj = el('div', '', '📘 Cara mengerjakan: ' + r.penjelasan); pj.style.marginTop = '8px'; u.appendChild(pj); }
-    isi.appendChild(u);
-    var n = ltBerikut(), lanjut = el('button', 'btn', n < 0 ? 'Lihat hasil' : 'Soal berikutnya →'); lanjut.type = 'button';
-    lanjut.addEventListener('click', function () { ltSoal(n); window.scrollTo(0, 0); });
-    isi.appendChild(lanjut);
+    LT.skor = r.skor; ltUmpan(i, k, tombol, r);
   }).catch(function () { tunggu.remove(); tombol.forEach(function (b) { b.disabled = false; }); isi.appendChild(el('div', 'err', 'Gagal terhubung. Coba pilih lagi.')); });
+}
+function ltUmpan(i, k, tombol, r) {
+  var isi = $('ltIsi');
+  tombol[r.kunci].classList.add('benar'); if (!r.benar) tombol[k].classList.add('salah');
+  var q = LT.soal[i]; q.sudah = true; q.benar = r.benar; q.kunci = r.kunci; q.penjelasan = r.penjelasan;
+  ltTitik(-1);
+  var u = el('div', 'lt-umpan'); u.appendChild(el('b', '', r.benar ? '🎉 Benar! Hebat!' : '💡 Belum tepat, tidak apa-apa.'));
+  if (r.alasanPilihan) { var a = el('div', '', r.alasanPilihan); a.style.marginTop = '6px'; u.appendChild(a); }
+  if (r.penjelasan) { var pj = el('div', '', '📘 Cara mengerjakan: ' + r.penjelasan); pj.style.marginTop = '8px'; u.appendChild(pj); }
+  isi.appendChild(u);
+  var n = ltBerikut(), lanjut = el('button', 'btn', n < 0 ? 'Lihat hasil' : 'Soal berikutnya →'); lanjut.type = 'button';
+  lanjut.addEventListener('click', function () { ltSoal(n); window.scrollTo(0, 0); });
+  isi.appendChild(lanjut);
 }
 
 function ltRingkasan() {
   var isi = $('ltIsi'); kosong(isi); ltTitik(-1);
+  if (ANTRE) { var lt = LT; isi.appendChild(el('div', 'lt-muat', 'Menyimpan jawaban…')); setTimeout(function () { if (LT === lt) ltRingkasan(); }, 700); return; }
+  if (LT.gagal) { isi.appendChild(el('div', 'err', 'Ada jawaban yang belum tersimpan. Tekan tombol di bawah untuk membuka tugas lagi.')); var bk = el('button', 'btn', 'Buka lagi'); bk.type = 'button'; var id0 = LT.tugas.id; bk.addEventListener('click', function () { ltBuka(id0); }); isi.appendChild(bk); return; }
   var k = LT.skor, n = LT.soal.length;
   if (k.selesai) {
     isi.appendChild(el('div', 'lt-bintang', '⭐'.repeat(k.benar) + '☆'.repeat(n - k.benar)));
@@ -801,7 +831,10 @@ function ltRingkasan() {
 
 function ltSelesai(muatUlang) {
   LT = null; $('ltMain').hidden = true; $('ltPilih').hidden = false;
-  if (muatUlang) { ltMuatTopik(); api('profil').then(function (h) { if (h.ok) { DATA.profil = h.profil; isiProfil(h.profil); } }).catch(function () {}); }
+  if (muatUlang) (function muat() {
+    if (ANTRE) return setTimeout(muat, 700); // tunggu jawaban tersimpan dulu
+    ltMuatTopik(); api('profil').then(function (h) { if (h.ok) { DATA.profil = h.profil; isiProfil(h.profil); } }).catch(function () {});
+  })();
 }
 $('ltBerhenti').addEventListener('click', function () { ltSelesai(true); });
 
