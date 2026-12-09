@@ -852,13 +852,31 @@ function tProp_(k, bawaan) {
   var v = PropertiesService.getScriptProperties().getProperty(k);
   return v === null || v === '' ? bawaan : v;
 }
-function tSh_() { return sheetAda_('Tugas', T_KOLOM); }
+// Tab khusus aplikasi. Dulu bernama 'Tugas' dan bertabrakan dengan tab 'Tugas' (ceklis PR) milik guru.
+var T_TAB = 'Tugas Mingguan';
+function tBaris_(r) { // baris yang benar-benar dibuat aplikasi: status draf/terbit dan kolom soal berisi JSON
+  if (!r[0] || ['draf', 'terbit'].indexOf(String(r[9])) < 0) return false;
+  try { var q = JSON.parse(r[8]); return Array.isArray(q) && q.length > 0 && !!q[0].soal; } catch (e) { return false; }
+}
+function tSh_() {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(T_TAB);
+  if (sh) return sh;
+  sh = ss.insertSheet(T_TAB); sh.appendRow(T_KOLOM);
+  var lama = ss.getSheetByName('Tugas'); // pindahkan tugas buatan aplikasi dari tab lama, sisanya tidak disentuh
+  if (lama) {
+    var v = lama.getDataRange().getValues();
+    for (var i = v.length - 1; i >= 1; i--) if (tBaris_(v[i])) { sh.insertRowAfter(1); sh.getRange(2, 1, 1, T_KOLOM.length).setValues([v[i].slice(0, T_KOLOM.length)]); lama.deleteRow(i + 1); }
+  }
+  delete _tab[T_TAB];
+  return sh;
+}
 function tShJawab_() { return sheetAda_('Tugas Jawaban', ['waktu', 'tanggal', 'no', 'nama', 'tugasId', 'nomorSoal', 'pilihan', 'benar']); }
 
 function tSemua_() {
-  var v = tab_('Tugas'), out = [];
+  tSh_();
+  var v = tab_(T_TAB), out = [];
   for (var i = 1; i < v.length; i++) {
-    if (!v[i][0]) continue;
+    if (!tBaris_(v[i])) continue;
     var soal = []; try { soal = JSON.parse(v[i][8] || '[]'); } catch (e) {}
     out.push({ baris: i + 1, id: String(v[i][0]), mapel: String(v[i][1]), topik: String(v[i][2]), catatan: String(v[i][3] || ''),
       tingkat: +v[i][4] || 1, xp: +v[i][5] || 0, alasanTingkat: String(v[i][6] || ''), jumlah: soal.length, soal: soal,
@@ -986,7 +1004,7 @@ function gTBuat_(p) {
     }
     sh.appendRow([id, mapel, topik, cat, h.tingkat, TUGAS_XP[h.tingkat], h.alasanTingkat, h.soal.length, JSON.stringify(h.soal), 'draf', new Date(), '', '']);
     logGuru_('Tugas', 'draf ' + topik + ' (' + h.soal.length + ' soal, tingkat ' + h.tingkat + ')');
-    delete _tab['Tugas'];
+    delete _tab[T_TAB];
     return { ok: true, pesan: 'Soal dibuat. Periksa dulu, lalu terbitkan.', tugas: tCari_(id) };
   });
 }
@@ -1007,7 +1025,7 @@ function gTUbah_(p) {
     t.soal.splice(k, 1);
     sh.getRange(t.baris, kol('soal')).setValue(JSON.stringify(t.soal));
     sh.getRange(t.baris, kol('jumlah')).setValue(t.soal.length);
-    delete _tab['Tugas'];
+    delete _tab[T_TAB];
     return { ok: true, pesan: 'Soal dihapus.', tugas: tCari_(t.id) };
   }
   if (p.ubah === 'terbit') {

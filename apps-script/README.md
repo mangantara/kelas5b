@@ -15,7 +15,7 @@
 | `GEMINI_MODEL` | opsional, bawaan `gemini-3.5-flash-lite` |
 
 ## Tugas Mingguan (soal dari AI)
-- Setelah `GEMINI_KEY` diisi, jalankan fungsi **`cobaGemini`** sekali dari editor dan izinkan akses. Contoh paket soal akan muncul di *Execution log*, dan tab **Tugas** serta **Tugas Jawaban** dibuat otomatis.
+- Setelah `GEMINI_KEY` diisi, jalankan fungsi **`cobaGemini`** sekali dari editor dan izinkan akses. Contoh paket soal akan muncul di *Execution log*, dan tab **Tugas Mingguan** serta **Tugas Jawaban** dibuat otomatis (tab **Tugas** milik guru, misalnya ceklis PR, tidak dipakai aplikasi).
 - **Guru** (menu AI): isi mapel, topik, jumlah soal (3/5/8/10), dan catatan, lalu tekan **Buat soal dengan AI**. AI membuat soal dan menentukan tingkat: ⭐ 10 XP, ⭐⭐ 20 XP, ⭐⭐⭐ 30 XP. Periksa draf, hapus soal yang keliru, atau buat ulang. Setelah itu tekan **Terbitkan**. Tugas bisa dikerjakan 7 hari, lalu tertutup otomatis.
 - **Siswa** (menu 📚 Tugas): melihat bintang, XP maksimal, dan sisa hari sejak awal. Setiap soal dijawab sekali, dan pembahasan langsung muncul. Siswa boleh berhenti lalu melanjutkan nanti.
 - **XP = XP tugas × (benar ÷ jumlah soal)**, dibulatkan. Contoh: tugas 30 XP dengan 4 dari 5 benar mendapat 24 XP.
