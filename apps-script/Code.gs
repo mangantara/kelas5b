@@ -92,9 +92,9 @@ function tulis_(fn) {
 }
 
 // ---------------------------------------------------------------- sesi
-function buatSesi_(no, guru) {
+function buatSesi_(no, guru, pratinjau) {
   var token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
-  CacheService.getScriptCache().put('s_' + token, JSON.stringify(guru ? { guru: true } : { no: no }), SESI_DETIK);
+  CacheService.getScriptCache().put('s_' + token, JSON.stringify(guru ? { guru: true } : (pratinjau ? { no: no, pratinjau: true } : { no: no })), SESI_DETIK);
   return token;
 }
 function sesi_(token) {
@@ -123,6 +123,10 @@ function doPost(e) {
     var adaG = String(p.aksi).indexOf('g_') === 0;
     if (adaG !== !!s.guru && p.aksi !== 'keluar') return out_({ ok: false, pesan: 'Aksi tidak tersedia.' });
     if (adaG) return out_(guruRouter_(p));
+    // Mode guru (guru masuk sebagai siswa): tidak ada yang ditulis ke Sheet dan XP tidak bertambah.
+    var pv = s.pratinjau ? String(p.token).slice(0, 80) : '';
+    if (pv && ['ingat_kirim', 'jurnal_simpan', 'target_baru', 'target_nilai', 'izin_kirim'].indexOf(p.aksi) >= 0)
+      return out_({ ok: false, pesan: '👀 Mode guru: tidak disimpan dan tidak menambah XP siswa.' });
     switch (p.aksi) {
       case 'keluar': CacheService.getScriptCache().remove('s_' + p.token); return out_({ ok: true });
       case 'beranda': return out_({ ok: true, info: info_(), misi: misi_(), kategori: KATEGORI_INGAT, ambang: pengaturan_().ambang });
@@ -132,9 +136,9 @@ function doPost(e) {
       case 'target_baru': return out_(tulis_(function () { return targetBaru_(s.no, p); }));
       case 'target_nilai': return out_(tulis_(function () { return targetNilai_(s.no, p); }));
       case 'izin_kirim': return out_(tulis_(function () { return izinKirim_(s.no, p); }));
-      case 't_list': return out_(tList_(s.no));
-      case 't_buka': return out_(tBuka_(s.no, p));
-      case 't_jawab': return out_(tulis_(function () { return tJawab_(s.no, p); }));
+      case 't_list': return out_(tList_(s.no, pv));
+      case 't_buka': return out_(tBuka_(s.no, p, pv));
+      case 't_jawab': return out_(pv ? tJawab_(s.no, p, pv) : tulis_(function () { return tJawab_(s.no, p); }));
     }
     return out_({ ok: false, pesan: 'Aksi tidak tersedia.' });
   } catch (err) {
@@ -458,6 +462,13 @@ function masukGuru_(p) {
   return { ok: true, token: buatSesi_(0, true) };
 }
 
+// Guru masuk sebagai siswa (mode guru): tanpa XP login, tanpa catatan login.
+function gSebagai_(p) {
+  var no = parseInt(p.no, 10), s = dataSiswa_().filter(function (x) { return x.no === no; })[0];
+  if (!s) return { ok: false, pesan: 'Siswa tidak ditemukan.' };
+  return { ok: true, token: buatSesi_(no, false, true), nama: s.nama, panggilan: s.panggilan || s.nama.split(' ')[0] };
+}
+
 function logGuru_(aksi, detail) {
   var sh = sheetAda_('Log Guru', ['Waktu', 'Aksi', 'Detail']);
   sh.appendRow([Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), aksi, bersih_(detail, 300)]);
@@ -480,6 +491,7 @@ function guruRouter_(p) {
     case 'g_ai': return gAi_(p);
     case 'g_ai_simpan': return tulis_(function () { return gAiSimpan_(p); });
     case 'g_log': return gLog_();
+    case 'g_sebagai': return gSebagai_(p);
     case 'g_t_list': return gTList_();
     case 'g_t_buat': return gTBuat_(p);
     case 'g_t_ubah': return tulis_(function () { return gTUbah_(p); });
@@ -890,6 +902,34 @@ function tUrutan_(no, id, k) {
   return u;
 }
 
+// Model cadangan jika model utama sedang penuh (503), kena batas (429) atau error server (500).
+// Bisa diganti lewat Script Properties GEMINI_CADANGAN, dipisah koma.
+var T_CADANGAN = 'gemini-3.1-flash-lite,gemini-3.6-flash,gemini-2.5-flash-lite,gemini-2.5-flash';
+
+// Kirim ke Gemini dengan coba ulang otomatis (jeda 2, 5, 10 detik) lalu pindah ke model cadangan.
+function tPanggilGemini_(key, utama, body) {
+  var daftar = [utama].concat(tProp_('GEMINI_CADANGAN', T_CADANGAN).split(',').map(function (x) { return x.trim(); }))
+    .filter(function (m, i, a) { return m && a.indexOf(m) === i; });
+  var jeda = [2000, 5000, 10000], mulai = Date.now(), terakhir = '';
+  for (var i = 0; i < daftar.length; i++) {
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(daftar[i]) + ':generateContent';
+    for (var k = 0; k <= jeda.length; k++) {
+      var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
+      var kode = r.getResponseCode();
+      if (kode === 200) { if (i > 0) Logger.log('Memakai model cadangan: ' + daftar[i]); return r; }
+      terakhir = daftar[i] + ' (' + kode + '): ' + r.getContentText().slice(0, 150);
+      Logger.log('Gemini gagal ' + terakhir);
+      if (kode === 400 || kode === 401 || kode === 403) throw new Error('Gemini menolak ' + terakhir + ' — cek GEMINI_KEY di Script Properties.');
+      if (kode === 404) break; // model tidak ada, langsung ke cadangan
+      var bisaUlang = kode === 429 || kode === 500 || kode === 503 || kode === 504;
+      if (!bisaUlang || k === jeda.length || Date.now() - mulai > 150000) break;
+      Utilities.sleep(jeda[k]);
+    }
+    if (Date.now() - mulai > 150000) break;
+  }
+  throw new Error('Semua model Gemini sedang penuh atau gagal. Coba lagi beberapa menit lagi. Terakhir: ' + terakhir);
+}
+
 function tGemini_(mapel, topik, catatan, jumlah) {
   var key = tProp_('GEMINI_KEY', '');
   if (!key) throw new Error('GEMINI_KEY belum diisi di Script Properties.');
@@ -908,10 +948,7 @@ function tGemini_(mapel, topik, catatan, jumlah) {
     'Isi "alasanTingkat" dengan 1 kalimat yang menjelaskan alasannya kepada siswa.';
   var body = { contents: [{ role: 'user', parts: [{ text: perintah }] }],
     generationConfig: { temperature: 0.7, responseMimeType: 'application/json', responseSchema: T_SKEMA, maxOutputTokens: 8000 } };
-  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
-  var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
-  if (r.getResponseCode() === 429) throw new Error('Batas Gemini per menit tercapai. Tunggu satu menit lalu coba lagi.');
-  if (r.getResponseCode() !== 200) throw new Error('Gemini menolak (' + r.getResponseCode() + '): ' + r.getContentText().slice(0, 200));
+  var r = tPanggilGemini_(key, model, body);
   var d = JSON.parse(r.getContentText()), c = d.candidates && d.candidates[0];
   var teks = c && c.content && c.content.parts && c.content.parts[0] && c.content.parts[0].text;
   if (!teks) throw new Error('Gemini tidak memberi jawaban.');
@@ -1002,8 +1039,21 @@ function gTRekap_() {
 }
 
 // ---- siswa
-function tList_(no) {
-  var h = hariIni_(), awal = geser_(h, -14), jw = tJawabanSemua_()[no] || {};
+// Jawaban siswa per tugas. Dalam mode guru (pv = token), jawaban coba-coba guru disimpan
+// sementara di cache (bukan di Sheet) lalu digabung dengan jawaban asli siswa.
+function tPvKunci_(pv) { return 'pv_' + pv; }
+function tJwSiswa_(no, pv) {
+  var asli = tJawabanSemua_()[no] || {}, o = {};
+  Object.keys(asli).forEach(function (id) { o[id] = {}; for (var i in asli[id]) o[id][i] = asli[id][i]; });
+  if (pv) {
+    var c = JSON.parse(CacheService.getScriptCache().get(tPvKunci_(pv)) || '{}');
+    Object.keys(c).forEach(function (id) { o[id] = o[id] || {}; for (var i in c[id]) if (!(i in o[id])) o[id][i] = c[id][i]; });
+  }
+  return o;
+}
+
+function tList_(no, pv) {
+  var h = hariIni_(), awal = geser_(h, -14), jw = tJwSiswa_(no, pv);
   var l = tSemua_().filter(function (t) { return t.status === 'terbit' && t.terbit <= h && t.batas >= awal; }).map(function (t) {
     var k = tSkor_(t, jw[t.id]), sisa = Math.round((new Date(t.batas + 'T12:00:00Z') - new Date(h + 'T12:00:00Z')) / 86400000);
     return { id: t.id, mapel: t.mapel, topik: t.topik, tingkat: t.tingkat, xp: t.xp, alasanTingkat: t.alasanTingkat, jumlah: t.jumlah,
@@ -1013,10 +1063,10 @@ function tList_(no) {
   return { ok: true, tugas: l, xpTingkat: TUGAS_XP };
 }
 
-function tBuka_(no, p) {
+function tBuka_(no, p, pv) {
   var t = tCari_(p.id);
   if (!t || t.status !== 'terbit') return { ok: false, pesan: 'Tugas tidak ditemukan.' };
-  var jw = (tJawabanSemua_()[no] || {})[t.id] || {}, k = tSkor_(t, jw);
+  var jw = tJwSiswa_(no, pv)[t.id] || {}, k = tSkor_(t, jw);
   var bisa = tAktif_(t) && !k.selesai;
   var soal = t.soal.map(function (q, i) {
     var u = tUrutan_(no, t.id, i), o = { soal: q.soal, pilihan: u.map(function (x) { return q.pilihan[x].teks; }) };
@@ -1029,18 +1079,24 @@ function tBuka_(no, p) {
     soal: soal, skor: k, bisaKerja: bisa };
 }
 
-function tJawab_(no, p) {
+function tJawab_(no, p, pv) {
   var t = tCari_(p.id);
   if (!t || !tAktif_(t)) return { ok: false, pesan: 'Tugas ini sudah ditutup.' };
   var i = parseInt(p.nomor, 10), q = t.soal[i];
   if (!q) return { ok: false, pesan: 'Soal tidak ditemukan.' };
-  var jw = (tJawabanSemua_()[no] || {})[t.id] || {};
+  var jw = tJwSiswa_(no, pv)[t.id] || {};
   if (i in jw) return { ok: false, pesan: 'Soal ini sudah kamu jawab.' };
   var u = tUrutan_(no, t.id, i), pilih = parseInt(p.pilih, 10);
   if (isNaN(pilih) || pilih < 0 || pilih > 3) return { ok: false, pesan: 'Pilih salah satu jawaban.' };
   var asli = q.pilihan[u[pilih]], benar = !!asli.benar, kunci = u.indexOf(q.pilihan.map(function (x) { return x.benar; }).indexOf(true));
-  tShJawab_().appendRow([new Date(), hariIni_(), no, namaDari_(no), t.id, i, bersih_(asli.teks, 200), benar ? 1 : 0]);
-  delete _tab['Tugas Jawaban'];
+  if (pv) { // mode guru: simpan sementara di cache saja
+    var cache = CacheService.getScriptCache(), c = JSON.parse(cache.get(tPvKunci_(pv)) || '{}');
+    c[t.id] = c[t.id] || {}; c[t.id][i] = benar ? 1 : 0;
+    cache.put(tPvKunci_(pv), JSON.stringify(c), SESI_DETIK);
+  } else {
+    tShJawab_().appendRow([new Date(), hariIni_(), no, namaDari_(no), t.id, i, bersih_(asli.teks, 200), benar ? 1 : 0]);
+    delete _tab['Tugas Jawaban'];
+  }
   jw[i] = benar ? 1 : 0;
   var k = tSkor_(t, jw);
   return { ok: true, benar: benar, kunci: kunci, alasanPilihan: asli.alasan, penjelasan: q.penjelasan, skor: k };

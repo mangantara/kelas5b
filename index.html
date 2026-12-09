@@ -67,6 +67,9 @@
   .pills button.on{background:linear-gradient(135deg,#7c5cff,#4f8bff);border-color:transparent;color:#fff}
   a.link{display:inline-block;margin-top:8px;background:linear-gradient(135deg,#2de2c5,#4f8bff);color:#04201b;text-decoration:none;border-radius:11px;padding:9px 16px;font-size:.88rem;font-weight:800}
   details{margin-top:8px}summary{cursor:pointer;color:#c9bcff;font-size:.9rem}body.guru summary{color:var(--pri)}
+  #pvBar{position:sticky;top:0;z-index:8;margin:-4px 0 12px;padding:10px 12px;border-radius:14px;background:#ff8a00;color:#fff;font-weight:700;font-size:.88rem;display:flex;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  #pvBar button{border:0;background:#fff;color:#c25e00;font-weight:800;border-radius:99px;padding:7px 12px;cursor:pointer;flex:0 0 auto}
+  body.pv #app{outline:4px solid #ff8a00;outline-offset:-4px;border-radius:18px}
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:linear-gradient(135deg,#7c5cff,#2de2c5);color:#fff;border-radius:99px;padding:11px 20px;font-size:.95rem;font-weight:800;z-index:9;max-width:90%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:naik .3s}
   .chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
   .chk label{display:flex;gap:8px;align-items:center;margin:0;font-weight:500;padding:8px 10px;border:1px solid var(--line);border-radius:11px;font-size:.9rem}.chk input{width:auto}
@@ -181,6 +184,7 @@
 
   <!-- APLIKASI -->
   <section id="app" hidden>
+    <div id="pvBar" hidden><span id="pvTeks">👀 MODE GURU</span><button type="button" id="pvKembali">Kembali ke guru</button></div>
     <header class="top"><div><b id="sapa"></b><div class="mut" id="subSapa"></div></div><div><span class="pil" id="pilLevel"></span> <button class="keluar" id="btnKeluar">Keluar</button></div></header>
 
     <div class="tab on" id="t-beranda">
@@ -267,6 +271,11 @@
 
     <div class="gtab on" id="g-ring">
       <div class="card"><h2>🔔 Pengingat</h2><div id="gPengingat" class="mut">Memuat…</div></div>
+      <div class="card"><h2>👀 Masuk sebagai siswa</h2>
+        <div class="mut">Lihat tampilan dan coba tugas seperti siswa. Selama mode guru, XP siswa tidak bertambah dan tidak ada yang tercatat.</div>
+        <select id="pvSiswa" style="margin-top:10px"></select>
+        <button class="btn" type="button" id="pvMasuk" style="margin-top:10px">Masuk sebagai siswa ini</button>
+        <div id="msgPv" hidden></div></div>
       <div class="card"><h2>🎯 Misi Kelas</h2><div id="gMisiRingkas" class="mut"></div></div>
       <div class="card tbl"><h2>👥 Kelas</h2><div id="gTabel" class="mut"></div></div>
     </div>
@@ -414,6 +423,8 @@ function tglIndo(s) { if (!s) return ''; var p = s.split('-'); return +p[2] + ' 
 function hariIniStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function simpanToken(t, r) { try { sessionStorage.setItem('k5b', t); sessionStorage.setItem('k5b_r', r || ''); } catch (e) {} }
 function ambilPeran() { try { return sessionStorage.getItem('k5b_r') || ''; } catch (e) { return ''; } }
+function simpanGuru(t) { try { if (t) sessionStorage.setItem('k5b_g', t); else sessionStorage.removeItem('k5b_g'); } catch (e) {} }
+function ambilGuru() { try { return sessionStorage.getItem('k5b_g') || ''; } catch (e) { return ''; } }
 function ambilToken() { try { return sessionStorage.getItem('k5b') || ''; } catch (e) { return ''; } }
 function toast(t) { var x = el('div', 'toast', t); document.body.appendChild(x); setTimeout(function () { x.remove(); }, 3200); }
 function pesan(node, ok, t) { node.hidden = false; node.className = ok ? 'ok' : 'err'; node.textContent = t; }
@@ -443,13 +454,14 @@ $('formMasuk').addEventListener('submit', function (ev) {
 });
 
 $('btnKeluar').addEventListener('click', function () {
+  if (ambilPeran() === 'p') return kembaliGuru();
   api('keluar').catch(function () {}).then(function () { keluarLokal(''); });
 });
 $('btnKeluarG').addEventListener('click', function () {
   api('keluar').catch(function () {}).then(function () { keluarLokal(''); });
 });
 function keluarLokal(msg) {
-  token = ''; simpanToken(''); DATA = { profil: null, info: null }; if (LT) ltSelesai(false);
+  token = ''; simpanToken(''); simpanGuru(''); DATA = { profil: null, info: null }; if (LT) ltSelesai(false); modeGuru('');
   $('app').hidden = true; $('nav').hidden = true; $('appGuru').hidden = true; $('navGuru').hidden = true; $('login').hidden = false;
   document.body.classList.remove('guru'); $('formMasuk').reset(); $('formGuru').reset(); tampilLogin(false); window.scrollTo(0, 0);
   if (msg) pesan($('errMasuk'), false, msg);
@@ -772,6 +784,7 @@ function ltRingkasan() {
     isi.appendChild(el('div', 'lt-bintang', '⭐'.repeat(k.benar) + '☆'.repeat(n - k.benar)));
     isi.appendChild(el('div', 'center', 'Benar ' + k.benar + ' dari ' + n + ' · +' + k.xp + ' XP dari maks ' + LT.tugas.xp));
     isi.appendChild(el('div', 'mut center', k.benar === n ? 'Sempurna! 🎉' : 'Baca pembahasan di bawah supaya makin paham.'));
+    if (ambilPeran() === 'p') isi.appendChild(el('div', 'warn', '👀 Mode guru: XP ini hanya simulasi, tidak masuk ke XP siswa.'));
   } else {
     isi.appendChild(el('div', 'warn', 'Tugas ini sudah ditutup. Kamu mengerjakan ' + k.dijawab + ' dari ' + n + ' soal (+' + k.xp + ' XP).'));
   }
@@ -893,6 +906,33 @@ function mulaiGuru() {
   muatRingkasan(); muatJurnalGuru(); muatIzinGuru(); muatLog(); muatAktif(); muatIngat(); glMuat();
   if (PENG) $('gKelas').textContent = 'Wali ' + PENG.kelas;
 }
+// ---- mode guru: masuk sebagai siswa tanpa menambah XP
+function modeGuru(nama) {
+  document.body.classList.toggle('pv', !!nama); $('pvBar').hidden = !nama;
+  if (nama) $('pvTeks').textContent = '👀 MODE GURU · sebagai ' + nama + ' · XP & jawaban tidak dicatat';
+}
+$('pvMasuk').addEventListener('click', function () {
+  var sel = $('pvSiswa'), b = this; if (!sel.value) return;
+  var nama = sel.options[sel.selectedIndex].textContent.replace(/^\d+\.\s*/, '');
+  b.disabled = true; $('msgPv').hidden = true;
+  api('g_sebagai', { no: sel.value }).then(function (d) {
+    if (!d.ok) return pesan($('msgPv'), false, d.pesan || 'Gagal.');
+    simpanGuru(token); try { sessionStorage.setItem('k5b_pn', d.panggilan || nama); } catch (e) {}
+    token = d.token; simpanToken(token, 'p');
+    document.body.classList.remove('guru'); $('appGuru').hidden = true; $('navGuru').hidden = true;
+    modeGuru(d.panggilan || nama); mulaiApp(''); window.scrollTo(0, 0);
+  }).catch(function () { pesan($('msgPv'), false, 'Gagal terhubung.'); }).then(function () { b.disabled = false; });
+});
+function kembaliGuru() {
+  var g = ambilGuru();
+  api('keluar').catch(function () {});
+  if (!g) return keluarLokal('');
+  if (LT) ltSelesai(false);
+  DATA = { profil: null, info: null }; token = g; simpanToken(g, 'g'); simpanGuru('');
+  modeGuru(''); $('app').hidden = true; $('nav').hidden = true; mulaiGuru(); window.scrollTo(0, 0);
+}
+$('pvKembali').addEventListener('click', kembaliGuru);
+
 document.querySelectorAll('#navGuru button').forEach(function (b) {
   b.addEventListener('click', function () {
     document.querySelectorAll('#navGuru button').forEach(function (x) { x.classList.toggle('on', x === b); });
@@ -945,7 +985,7 @@ function muatRingkasan() {
 
     // isi form-form
     bangunPerilaku(d.siswa);
-    opsiSiswa($('tgSiswa')); isiTarget2();
+    opsiSiswa($('tgSiswa')); isiTarget2(); opsiSiswa($('pvSiswa'));
     opsiSiswa($('aiAnak')); opsiSiswa($('aiUntuk'), true);
     isiMisiList();
   });
@@ -1180,7 +1220,11 @@ $('formIngatS').addEventListener('submit', function (ev) {
 // ---------------- sesi tersimpan
 (function () {
   var t = ambilToken();
-  if (t && API_URL.indexOf('GANTI') < 0) { token = t; if (ambilPeran() === 'g') mulaiGuru(); else mulaiApp(''); }
+  if (t && API_URL.indexOf('GANTI') < 0) {
+    token = t;
+    if (ambilPeran() === 'g') mulaiGuru();
+    else { if (ambilPeran() === 'p') { var pn = ''; try { pn = sessionStorage.getItem('k5b_pn') || 'siswa'; } catch (e) {} modeGuru(pn); } mulaiApp(''); }
+  }
 })();
 </script>
 </body>

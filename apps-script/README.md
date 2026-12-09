@@ -22,3 +22,9 @@
 - **Rekap** siswa × tugas untuk 4 minggu terakhir ada di menu AI halaman guru.
 - Soal sama untuk semua anak, tetapi urutan pilihan diacak per anak. Kunci jawaban tidak pernah dikirim ke HP siswa sebelum anak menjawab. Nama siswa tidak dikirim ke Gemini.
 - Mengubah XP per bintang atau lama tugas: ubah `TUGAS_XP` dan `TUGAS_HARI` di bagian atas `Code.gs`.
+
+## Masuk sebagai siswa (mode guru)
+- Di halaman guru (tab Ringkasan), kartu **👀 Masuk sebagai siswa**: pilih anak lalu tekan **Masuk sebagai siswa ini**. Tidak perlu tanggal lahir.
+- Selama mode guru ada pita oranye di atas layar. XP login tidak dihitung, dan jurnal, pengingat, target, serta izin tidak disimpan.
+- Tugas mingguan boleh dicoba. Jawaban guru hanya disimpan sementara (2 jam, di cache), tidak masuk tab **Tugas Jawaban**, dan tidak menambah XP siswa.
+- Tekan **Kembali ke guru** (atau Keluar) untuk kembali ke halaman guru tanpa memasukkan sandi lagi.
