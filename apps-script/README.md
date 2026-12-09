@@ -28,3 +28,12 @@
 - Selama mode guru ada pita oranye di atas layar. XP login tidak dihitung, dan jurnal, pengingat, target, serta izin tidak disimpan.
 - Tugas mingguan boleh dicoba. Jawaban guru hanya disimpan sementara (2 jam, di cache), tidak masuk tab **Tugas Jawaban**, dan tidak menambah XP siswa.
 - Tekan **Kembali ke guru** (atau Keluar) untuk kembali ke halaman guru tanpa memasukkan sandi lagi.
+
+## 🛡️ Admin guru (super admin)
+Menu **Admin** di halaman guru:
+- **Fitur & nilai**: sakelar untuk seluruh kelas (nilai ulangan harian, nilai SAS, tugas mingguan, jurnal, ingatkan teman, target pribadi, izin). Bisa juga mengunci fitur untuk satu anak saja. Disimpan di Script Properties `ADMIN` (otomatis, tidak perlu diisi manual). Berlaku saat siswa membuka ulang aplikasi.
+- **XP manual**: tambah/kurangi XP dengan alasan (satu anak atau seluruh kelas). Tersimpan di tab **XP Manual**; siswa melihat alasannya di Profil. Total XP tidak pernah di bawah 0.
+- **Tugas per anak**: beri waktu 3 hari lagi, atau ulangi dari awal (jawaban anak itu dihapus dari tab Tugas Jawaban).
+- **Pengumuman paksa**: muncul menutupi layar siswa sampai ditekan "Saya sudah baca"; guru melihat berapa anak sudah membaca.
+- **Aktivitas**: login, jurnal, izin, pengingat, target, tugas selesai (tab **Aktivitas Siswa**), plus siapa yang belum menyelesaikan tugas aktif.
+- **Akun siswa**: lihat nama + tanggal lahir untuk masuk, ganti tanggal lahir, dan buka blokir login setelah 5 kali salah.

@@ -14,6 +14,8 @@
 // TUGAS MINGGUAN (AI): Script Properties > GEMINI_KEY = kunci dari aistudio.google.com
 //         (opsional GEMINI_MODEL, bawaan gemini-3.5-flash-lite).
 //         Tab Tugas & Tugas Jawaban dibuat otomatis. Tes dulu dengan fungsi cobaGemini.
+// SUPER ADMIN (menu Admin guru): kunci fitur/nilai disimpan di Script Properties ADMIN (otomatis).
+//         Tab baru dibuat otomatis: XP Manual, Aktivitas Siswa.
 // Tab Jurnal & Disiplin lama TIDAK pernah dibaca.
 // =====================================================================
 
@@ -127,10 +129,13 @@ function doPost(e) {
     var pv = s.pratinjau ? String(p.token).slice(0, 80) : '';
     if (pv && ['ingat_kirim', 'jurnal_simpan', 'target_baru', 'target_nilai', 'izin_kirim'].indexOf(p.aksi) >= 0)
       return out_({ ok: false, pesan: '👀 Mode guru: tidak disimpan dan tidak menambah XP siswa.' });
+    var fit = AKSI_FITUR[p.aksi];
+    if (fit && kunciSiswa_(s.no).indexOf(fit) >= 0) return out_({ ok: false, terkunci: true, pesan: '🔒 ' + FITUR[fit] + ' sedang dikunci Pak Guru.' });
     switch (p.aksi) {
       case 'keluar': CacheService.getScriptCache().remove('s_' + p.token); return out_({ ok: true });
-      case 'beranda': return out_({ ok: true, info: info_(), misi: misi_(), kategori: KATEGORI_INGAT, ambang: pengaturan_().ambang });
-      case 'profil': var pr0 = profil_(s.no); if (pr0.ok) delete pr0.profil.pembinaan; return out_(pr0); // jumlah pembinaan tidak tampil ke siswa
+      case 'beranda': return out_({ ok: true, info: info_(), misi: misi_(), kategori: KATEGORI_INGAT, ambang: pengaturan_().ambang, paksa: paksaUntuk_(s.no, pv) });
+      case 'profil': return out_(profilSiswa_(s.no));
+      case 'paksa_baca': if (!pv) tulis_(function () { paksaBaca_(s.no, p.id); }); return out_({ ok: true });
       case 'ingat_kirim': return out_(tulis_(function () { return ingatKirim_(s.no, p); }));
       case 'jurnal_simpan': return out_(tulis_(function () { return jurnalSimpan_(s.no, p); }));
       case 'target_baru': return out_(tulis_(function () { return targetBaru_(s.no, p); }));
@@ -169,7 +174,7 @@ function masuk_(p) {
   for (var i = 0; i < daftar.length; i++) {
     if (norm_(daftar[i].nama) === cari && daftar[i].lahir === lahir) {
       CacheService.getScriptCache().remove(kunci);
-      var xpBaru = tulis_(function () { return catatLogin_(daftar[i].no); });
+      var xpBaru = tulis_(function () { aktivitas_(daftar[i].no, 'Login'); return catatLogin_(daftar[i].no); });
       return { ok: true, token: buatSesi_(daftar[i].no), nama: daftar[i].nama, xpBaru: xpBaru };
     }
   }
@@ -317,6 +322,14 @@ function muat_() {
   });
   // Tugas mingguan
   m.tugas = tugasXp_();
+  // XP manual dari guru (bonus/potongan): Tanggal | No | Nama | XP | Alasan
+  m.xpManual = {}; m.xpManualList = {};
+  var xm = tab_('XP Manual');
+  for (var r10 = 1; r10 < xm.length; r10++) {
+    var n10 = parseInt(xm[r10][1], 10), v10 = parseInt(xm[r10][3], 10); if (!n10 || isNaN(v10)) continue;
+    m.xpManual[n10] = (m.xpManual[n10] || 0) + v10;
+    (m.xpManualList[n10] || (m.xpManualList[n10] = [])).push({ tanggal: tgl_(xm[r10][0]), xp: v10, alasan: String(xm[r10][4] || '') });
+  }
   _muat = m;
   return m;
 }
@@ -346,8 +359,9 @@ function profil_(no) {
   var hariLogin = Object.keys(lg).filter(hariSekolah_).length, hariJurnal = Object.keys(jr).length;
   var rinci = { keaktifan: ak.total * XP.keaktifan, ingat: (m.ingat[no] || 0) * XP.ingat, hadir: hd.hadir * XP.hadir,
     positif: pl.positif * XP.positif, jurnal: hariJurnal * XP.jurnal, login: hariLogin * XP.login,
-    tugas: m.tugas[no] || 0 };
+    tugas: m.tugas[no] || 0, guru: m.xpManual[no] || 0 };
   var xp = 0; for (var q in rinci) xp += rinci[q];
+  xp = Math.max(0, xp);
   var level = Math.floor(xp / XP_PER_LEVEL) + 1;
   var a = { aktif: ak.total, positif: pl.positif, hadir: hd.hadir, totalHadir: hd.total, rata: sas.rata,
     loginTerbaik: rentetanTerbaik_(lg), hariJurnal: hariJurnal };
@@ -363,7 +377,7 @@ function profil_(no) {
     targetGuru: s.targetGuru, tercapaiGuru: s.tercapaiGuru, kata: s.kata,
     targetSaya: t ? { teks: t.teks, tercapai: t.tercapai, tanggal: t.tanggal } : null,
     jurnalHariIni: hariIniJ, jurnalRiwayat: riwayat.map(function (x) { return { tanggal: x.tanggal, materi: x.materi, suka: x.suka, tidak: x.tidak, saran: x.saran }; }),
-    hariSekolah: hariSekolah_(hari)
+    hariSekolah: hariSekolah_(hari), xpGuru: (m.xpManualList[no] || []).slice(-5).reverse()
   } };
 }
 
@@ -409,6 +423,7 @@ function jurnalSimpan_(no, p) {
   var sebelum = baris ? String(d[baris - 1][3] || '').trim().length >= MIN_HURUF_JURNAL : false;
   if (baris) sh.getRange(baris, 4, 1, 4).setValues([[f.materi, f.suka, f.tidak, f.saran]]);
   else sh.appendRow([hari, no, namaDari_(no), f.materi, f.suka, f.tidak, f.saran, '']);
+  aktivitas_(no, baris ? 'Memperbarui jurnal' : 'Menulis jurnal');
   var layak = f.materi.length >= MIN_HURUF_JURNAL && hariSekolah_(hari);
   var pesan = layak ? (sebelum ? 'Jurnal diperbarui. XP hari ini sudah kamu dapat.' : 'Jurnal tersimpan! +' + XP.jurnal + ' XP')
     : (f.materi.length < MIN_HURUF_JURNAL ? 'Jurnal tersimpan. Tulis materi minimal ' + MIN_HURUF_JURNAL + ' huruf untuk dapat XP.'
@@ -421,6 +436,7 @@ function targetBaru_(no, p) {
   if (teks.length < 5) return { ok: false, pesan: 'Tulis targetmu (minimal 5 huruf).' };
   var sh = sheetAda_('Target Siswa', ['Tanggal', 'No Absen', 'Target', 'Tercapai']);
   sh.appendRow([hariIni_(), no, teks, '']);
+  aktivitas_(no, 'Membuat target: ' + teks);
   return { ok: true, pesan: 'Target tersimpan. Semangat!' };
 }
 
@@ -445,6 +461,7 @@ function izinKirim_(no, p) {
   for (var i = d.length - 1; i >= 1 && i >= d.length - 200; i--) if (parseInt(d[i][1], 10) === no && tgl_(d[i][0]) === hari) n++;
   if (n >= 3) return { ok: false, pesan: 'Batas kiriman izin hari ini sudah tercapai.' };
   sh.appendRow([hari, no, namaDari_(no), jenis, '[Untuk ' + untuk + '] ' + ket, '']);
+  aktivitas_(no, 'Mengirim ' + jenis.toLowerCase() + ' untuk ' + untuk);
   return { ok: true, pesan: 'Izin terkirim ke wali kelas.' };
 }
 
@@ -496,6 +513,15 @@ function guruRouter_(p) {
     case 'g_t_buat': return gTBuat_(p);
     case 'g_t_ubah': return tulis_(function () { return gTUbah_(p); });
     case 'g_t_rekap': return gTRekap_();
+    case 'g_admin': return gAdmin_();
+    case 'g_fitur': return tulis_(function () { return gFitur_(p); });
+    case 'g_paksa': return tulis_(function () { return gPaksa_(p); });
+    case 'g_xp': return tulis_(function () { return gXp_(p); });
+    case 'g_xp_list': return gXpList_();
+    case 'g_xp_hapus': return tulis_(function () { return gXpHapus_(p); });
+    case 'g_t_reset': return tulis_(function () { return gTReset_(p); });
+    case 'g_aktivitas': return gAktivitas_(p);
+    case 'g_akun': return tulis_(function () { return gAkun_(p); });
   }
   return { ok: false, pesan: 'Aksi tidak tersedia.' };
 }
@@ -536,7 +562,7 @@ function gRingkasan_() {
     var nm = s.panggilan || s.nama;
     siswa.push({ no: s.no, nama: s.nama, panggilan: nm, xp: pf.xp, level: pf.level, loginTerakhir: terakhir, jurnal7: j7,
       pembinaan: pf.pembinaan, perhatian: pf.perhatian, positif: pf.positif, rata: pf.rata,
-      targetGuru: s.targetGuru, tercapaiGuru: s.tercapaiGuru, kata: s.kata });
+      targetGuru: s.targetGuru, tercapaiGuru: s.tercapaiGuru, kata: s.kata, lahir: s.lahir });
     if (hariSekolah_(hari) && !lg[hari]) belumLogin.push(nm);
     if (!h3.some(function (t) { return lg[t]; })) tigaHari.push(nm);
     if (!s.targetGuru) tanpaTarget.push(nm);
@@ -707,6 +733,7 @@ function ingatKirim_(no, p) {
   if (c0 && c0.nos.indexOf(no) >= 0) return { ok: false, pesan: 'Kamu sudah mengingatkan hal ini.' };
   var sh = sheetAda_('Pengingat', ['Tanggal', 'No Absen', 'Nama', 'Kategori', 'Isi', 'Selesai']);
   sh.appendRow([hari, no, namaDari_(no), kat, isi, '']);
+  aktivitas_(no, 'Mengirim pengingat: ' + isi);
   delete _tab['Pengingat']; // cache dibaca ulang setelah menulis
   cl = klasterIngat_();
   var c = cocokKlaster_(cl, kat, isi, hari), n = c ? c.nos.length : 1, posisi = c ? c.nos.indexOf(no) : 0;
@@ -1070,12 +1097,16 @@ function tJwSiswa_(no, pv) {
   return o;
 }
 
+// Batas per anak: guru bisa membuka lagi tugas untuk satu anak (menu Admin).
+function tBatasNo_(t, no) { var b = admin_().buka[t.id + '|' + no]; return b && b > t.batas ? b : t.batas; }
+function tAktifNo_(t, no) { var h = hariIni_(); return t.status === 'terbit' && t.terbit <= h && h <= tBatasNo_(t, no); }
+
 function tList_(no, pv) {
   var h = hariIni_(), awal = geser_(h, -14), jw = tJwSiswa_(no, pv);
-  var l = tSemua_().filter(function (t) { return t.status === 'terbit' && t.terbit <= h && t.batas >= awal; }).map(function (t) {
-    var k = tSkor_(t, jw[t.id]), sisa = Math.round((new Date(t.batas + 'T12:00:00Z') - new Date(h + 'T12:00:00Z')) / 86400000);
+  var l = tSemua_().filter(function (t) { return t.status === 'terbit' && t.terbit <= h && tBatasNo_(t, no) >= awal; }).map(function (t) {
+    var k = tSkor_(t, jw[t.id]), batas = tBatasNo_(t, no), sisa = Math.round((new Date(batas + 'T12:00:00Z') - new Date(h + 'T12:00:00Z')) / 86400000);
     return { id: t.id, mapel: t.mapel, topik: t.topik, tingkat: t.tingkat, xp: t.xp, alasanTingkat: t.alasanTingkat, jumlah: t.jumlah,
-      batas: t.batas, sisaHari: sisa, aktif: tAktif_(t), dijawab: k.dijawab, benar: k.benar, selesai: k.selesai, xpDapat: k.xp };
+      batas: batas, sisaHari: sisa, aktif: tAktifNo_(t, no), dijawab: k.dijawab, benar: k.benar, selesai: k.selesai, xpDapat: k.xp };
   });
   l.sort(function (a, b) { return (b.aktif - a.aktif) || (a.selesai - b.selesai) || (a.batas < b.batas ? -1 : 1); });
   return { ok: true, tugas: l, xpTingkat: TUGAS_XP };
@@ -1085,11 +1116,11 @@ function tSamar_(o) { return Utilities.base64Encode(JSON.stringify(o), Utilities
 function tBuka_(no, p, pv) {
   var t = tCari_(p.id);
   if (!t || t.status !== 'terbit') return { ok: false, pesan: 'Tugas tidak ditemukan.' };
-  var jw = tJwSiswa_(no, pv)[t.id] || {}, k = tSkor_(t, jw);
-  var bisa = tAktif_(t) && !k.selesai;
+  var jw = tJwSiswa_(no, pv)[t.id] || {}, k = tSkor_(t, jw), aktif = tAktifNo_(t, no);
+  var bisa = aktif && !k.selesai;
   var soal = t.soal.map(function (q, i) {
     var u = tUrutan_(no, t.id, i), o = { soal: q.soal, pilihan: u.map(function (x) { return q.pilihan[x].teks; }) };
-    if (i in jw || !tAktif_(t)) { // sudah dijawab atau tugas tertutup: tampilkan pembahasan
+    if (i in jw || !aktif) { // sudah dijawab atau tugas tertutup: tampilkan pembahasan
       o.sudah = i in jw; o.benar = jw[i] === 1; o.kunci = u.indexOf(q.pilihan.map(function (x) { return x.benar; }).indexOf(true)); o.penjelasan = q.penjelasan;
     } else if (bisa) { // umpan balik dikirim tersamar supaya layar bisa langsung menjawab; nilai tetap dihitung server
       o.x = tSamar_({ k: u.indexOf(q.pilihan.map(function (x) { return x.benar; }).indexOf(true)), p: q.penjelasan,
@@ -1097,13 +1128,13 @@ function tBuka_(no, p, pv) {
     }
     return o;
   });
-  return { ok: true, tugas: { id: t.id, topik: t.topik, mapel: t.mapel, tingkat: t.tingkat, xp: t.xp, batas: t.batas, aktif: tAktif_(t) },
+  return { ok: true, tugas: { id: t.id, topik: t.topik, mapel: t.mapel, tingkat: t.tingkat, xp: t.xp, batas: tBatasNo_(t, no), aktif: aktif },
     soal: soal, skor: k, bisaKerja: bisa };
 }
 
 function tJawab_(no, p, pv) {
   var t = tCari_(p.id);
-  if (!t || !tAktif_(t)) return { ok: false, pesan: 'Tugas ini sudah ditutup.' };
+  if (!t || !tAktifNo_(t, no)) return { ok: false, pesan: 'Tugas ini sudah ditutup.' };
   var i = parseInt(p.nomor, 10), q = t.soal[i];
   if (!q) return { ok: false, pesan: 'Soal tidak ditemukan.' };
   var jw = tJwSiswa_(no, pv)[t.id] || {};
@@ -1121,6 +1152,7 @@ function tJawab_(no, p, pv) {
   }
   jw[i] = benar ? 1 : 0;
   var k = tSkor_(t, jw);
+  if (!pv && k.selesai) aktivitas_(no, 'Selesai tugas: ' + t.topik + ' (' + k.benar + '/' + t.jumlah + ' benar, +' + k.xp + ' XP)');
   return { ok: true, benar: benar, kunci: kunci, alasanPilihan: asli.alasan, penjelasan: q.penjelasan, skor: k };
 }
 
@@ -1128,4 +1160,189 @@ function tJawab_(no, p, pv) {
 function cobaGemini() {
   tSh_(); tShJawab_();
   Logger.log(JSON.stringify(tGemini_('Matematika', 'Pecahan senilai', '', 3), null, 2));
+}
+
+// =====================================================================
+// SUPER ADMIN GURU
+// Kunci fitur, pengumuman paksa, dan perpanjangan tugas disimpan di Script Properties 'ADMIN'
+// (JSON, diatur dari aplikasi). Tab baru dibuat otomatis: 'XP Manual' dan 'Aktivitas Siswa'.
+// =====================================================================
+var FITUR = { nilai_ulangan: 'Nilai ulangan harian', nilai_sas: 'Nilai SAS', tugas: 'Tugas mingguan', jurnal: 'Jurnal',
+  ingat: 'Ingatkan teman', target: 'Target pribadi', izin: 'Izin/sakit' };
+var AKSI_FITUR = { ingat_kirim: 'ingat', jurnal_simpan: 'jurnal', target_baru: 'target', target_nilai: 'target', izin_kirim: 'izin',
+  t_list: 'tugas', t_buka: 'tugas', t_jawab: 'tugas' };
+var AKT_KOLOM = ['Waktu', 'Tanggal', 'No Absen', 'Nama', 'Aktivitas'];
+
+var _admin = null;
+function admin_() {
+  if (_admin) return _admin;
+  var a = {};
+  try { a = JSON.parse(PropertiesService.getScriptProperties().getProperty('ADMIN') || '{}') || {}; } catch (e) { a = {}; }
+  a.mati = a.mati || []; a.anak = a.anak || {}; a.buka = a.buka || {}; a.paksa = a.paksa || null;
+  _admin = a;
+  return a;
+}
+function simpanAdmin_(a) {
+  var lama = geser_(hariIni_(), -30);
+  Object.keys(a.buka).forEach(function (k) { if (a.buka[k] < lama) delete a.buka[k]; });
+  Object.keys(a.anak).forEach(function (k) { if (!a.anak[k].length) delete a.anak[k]; });
+  PropertiesService.getScriptProperties().setProperty('ADMIN', JSON.stringify(a));
+  _admin = a;
+}
+function kunciSiswa_(no) {
+  var a = admin_(), o = {};
+  a.mati.concat(a.anak[no] || []).forEach(function (f) { if (FITUR[f]) o[f] = true; });
+  return Object.keys(o);
+}
+function profilSiswa_(no) {
+  var r = profil_(no);
+  if (!r.ok) return r;
+  var p = r.profil, k = kunciSiswa_(no);
+  delete p.pembinaan; // jumlah pembinaan tidak tampil ke siswa
+  p.kunci = k;
+  if (k.indexOf('nilai_sas') >= 0) { p.nilai = []; p.rata = null; }
+  if (k.indexOf('nilai_ulangan') >= 0) p.ulangan = [];
+  return r;
+}
+
+// ---- riwayat aktivitas siswa
+function aktivitas_(no, teks) {
+  try {
+    var sh = sheetAda_('Aktivitas Siswa', AKT_KOLOM), d = new Date();
+    sh.appendRow([Utilities.formatDate(d, TZ, 'yyyy-MM-dd HH:mm'), hariIni_(), no, namaDari_(no), bersih_(teks, 200)]);
+  } catch (e) {}
+}
+function ekor_(nama, n) { // n baris terakhir sebuah tab (tanpa judul)
+  var sh = SpreadsheetApp.getActive().getSheetByName(nama);
+  if (!sh) return [];
+  var akhir = sh.getLastRow(); if (akhir < 2) return [];
+  var mulai = Math.max(2, akhir - n + 1);
+  return sh.getRange(mulai, 1, akhir - mulai + 1, Math.max(5, sh.getLastColumn())).getValues();
+}
+function aktSemua_(n) {
+  return ekor_('Aktivitas Siswa', n || 2000).map(function (r) {
+    return { waktu: String(r[0]), no: parseInt(r[2], 10) || 0, nama: String(r[3] || ''), teks: String(r[4] || '') };
+  }).filter(function (x) { return x.no; });
+}
+
+function gAktivitas_(p) {
+  var ds = dataSiswa_(), m = muat_(), h = hariIni_(), awal7 = geser_(h, -6), akt = aktSemua_(2000), jw = tJawabanSemua_();
+  var aktifT = tSemua_().filter(function (t) { return t.status === 'terbit' && t.terbit <= h && h <= t.batas; });
+  var terakhir = {};
+  akt.forEach(function (x) { terakhir[x.no] = x.waktu; });
+  var siswa = ds.map(function (s) {
+    var lg = m.login[s.no] || {};
+    var belum = aktifT.filter(function (t) { return !tSkor_(t, (jw[s.no] || {})[t.id]).selesai; }).map(function (t) { return t.topik; });
+    return { no: s.no, nama: s.panggilan || s.nama, terakhir: terakhir[s.no] || (Object.keys(lg).sort().pop() || ''),
+      login7: Object.keys(lg).filter(function (t) { return t >= awal7; }).length, tugasBelum: belum, tugasAktif: aktifT.length };
+  });
+  var no = parseInt(p.no, 10), daftar = no ? akt.filter(function (x) { return x.no === no; }) : akt;
+  return { ok: true, siswa: siswa, riwayat: daftar.slice(-60).reverse() };
+}
+
+// ---- kunci fitur & tampil nilai
+function gAdmin_() {
+  var a = admin_(), ps = a.paksa, baca = 0;
+  if (ps) { var o = {}; aktSemua_(3000).forEach(function (x) { if (x.teks === 'Membaca pengumuman #' + ps.id) o[x.no] = 1; }); baca = Object.keys(o).length; }
+  var tg = tSemua_().filter(function (t) { return t.status === 'terbit'; }).reverse().slice(0, 15)
+    .map(function (t) { return { id: t.id, topik: t.topik, batas: t.batas, aktif: tAktif_(t) }; });
+  return { ok: true, fitur: FITUR, mati: a.mati, anak: a.anak, paksa: ps, paksaBaca: baca, totalSiswa: dataSiswa_().length, tugas: tg };
+}
+function gFitur_(p) {
+  var a = admin_(), bersihF = function (l) { return (l || []).filter(function (f, i, x) { return FITUR[f] && x.indexOf(f) === i; }); };
+  if (p.no) {
+    var no = parseInt(p.no, 10); if (!siswaMap_()[no]) return { ok: false, pesan: 'Siswa tidak ditemukan.' };
+    a.anak[no] = bersihF(p.mati);
+    logGuru_('Kunci fitur anak', 'No ' + no + ': ' + (a.anak[no].join(', ') || 'semua dibuka'));
+  } else {
+    a.mati = bersihF(p.mati);
+    logGuru_('Kunci fitur kelas', a.mati.join(', ') || 'semua dibuka');
+  }
+  simpanAdmin_(a);
+  return { ok: true, pesan: 'Tersimpan. Berlaku saat siswa membuka ulang aplikasi.' };
+}
+
+// ---- pengumuman paksa (muncul di layar siswa sampai ditekan "Saya sudah baca")
+function gPaksa_(p) {
+  var a = admin_();
+  if (p.hentikan) { a.paksa = null; simpanAdmin_(a); logGuru_('Pengumuman paksa', 'dihentikan'); return { ok: true, pesan: 'Pengumuman paksa dihentikan.' }; }
+  var judul = bersih_(p.judul, 100), isi = bersih_(p.isi, 800), sampai = tgl_(p.sampai) || geser_(hariIni_(), 2);
+  if (!judul || isi.length < 3) return { ok: false, pesan: 'Isi judul dan isi pengumuman.' };
+  a.paksa = { id: Utilities.getUuid().slice(0, 8), judul: judul, isi: isi, tanggal: hariIni_(), sampai: sampai };
+  simpanAdmin_(a);
+  logGuru_('Pengumuman paksa', judul + ' (s.d. ' + sampai + ')');
+  return { ok: true, pesan: 'Pengumuman paksa aktif sampai ' + sampai + '.' };
+}
+function paksaUntuk_(no, pv) {
+  var ps = admin_().paksa;
+  if (!ps || hariIni_() > ps.sampai) return null;
+  if (!pv && aktSemua_(3000).some(function (x) { return x.no === no && x.teks === 'Membaca pengumuman #' + ps.id; })) return null;
+  return { id: ps.id, judul: ps.judul, isi: ps.isi, tanggal: ps.tanggal };
+}
+function paksaBaca_(no, id) {
+  var ps = admin_().paksa;
+  if (ps && ps.id === String(id)) aktivitas_(no, 'Membaca pengumuman #' + ps.id);
+}
+
+// ---- XP manual (bonus/potongan dengan alasan)
+function xpSh_() { return sheetAda_('XP Manual', ['Tanggal', 'No Absen', 'Nama', 'XP', 'Alasan']); }
+function gXp_(p) {
+  var xp = parseInt(p.xp, 10), alasan = bersih_(p.alasan, 150), sm = siswaMap_();
+  if (!xp || Math.abs(xp) > 200) return { ok: false, pesan: 'Isi XP antara -200 dan 200 (bukan 0).' };
+  if (alasan.length < 3) return { ok: false, pesan: 'Tulis alasannya (akan dilihat siswa).' };
+  var nos = p.no === 'kelas' ? Object.keys(sm).map(Number) : [parseInt(p.no, 10)];
+  if (!nos.length || !sm[nos[0]]) return { ok: false, pesan: 'Pilih siswa.' };
+  var sh = xpSh_(), h = hariIni_();
+  var baris = nos.map(function (no) { return [h, no, sm[no].nama, xp, alasan]; });
+  sh.getRange(sh.getLastRow() + 1, 1, baris.length, 5).setValues(baris);
+  logGuru_('XP manual', (p.no === 'kelas' ? 'seluruh kelas' : 'No ' + nos[0]) + ' ' + (xp > 0 ? '+' : '') + xp + ' - ' + alasan);
+  return { ok: true, pesan: (xp > 0 ? '+' : '') + xp + ' XP untuk ' + (p.no === 'kelas' ? nos.length + ' anak' : (sm[nos[0]].panggilan || sm[nos[0]].nama)) + '.' };
+}
+function gXpList_() {
+  var d = tab_('XP Manual'), l = [];
+  for (var i = Math.max(1, d.length - 40); i < d.length; i++)
+    if (parseInt(d[i][1], 10)) l.push({ baris: i + 1, tanggal: tgl_(d[i][0]), no: parseInt(d[i][1], 10), nama: String(d[i][2] || ''), xp: parseInt(d[i][3], 10) || 0, alasan: String(d[i][4] || '') });
+  return { ok: true, daftar: l.reverse() };
+}
+function gXpHapus_(p) {
+  var sh = xpSh_(), b = parseInt(p.baris, 10);
+  if (!b || b < 2 || b > sh.getLastRow()) return { ok: false, pesan: 'Baris tidak valid.' };
+  var r = sh.getRange(b, 1, 1, 5).getValues()[0];
+  if (parseInt(r[1], 10) !== parseInt(p.no, 10) || parseInt(r[3], 10) !== parseInt(p.xp, 10)) return { ok: false, pesan: 'Data sudah berubah. Muat ulang dulu.' };
+  sh.deleteRow(b);
+  logGuru_('XP manual dihapus', 'No ' + r[1] + ' ' + r[3] + ' - ' + r[4]);
+  return { ok: true, pesan: 'Dihapus.' };
+}
+
+// ---- reset / buka ulang tugas untuk satu anak
+function gTReset_(p) {
+  var t = tCari_(p.id), no = parseInt(p.no, 10), s = siswaMap_()[no];
+  if (!t || t.status !== 'terbit') return { ok: false, pesan: 'Tugas tidak ditemukan.' };
+  if (!s) return { ok: false, pesan: 'Pilih siswa.' };
+  var a = admin_(), h = hariIni_(), nm = s.panggilan || s.nama, n = 0;
+  if (p.cara === 'ulang') {
+    var sh = tShJawab_(), v = sh.getDataRange().getValues();
+    for (var i = v.length - 1; i >= 1; i--) if (parseInt(v[i][2], 10) === no && String(v[i][4]) === t.id) { sh.deleteRow(i + 1); n++; }
+    delete _tab['Tugas Jawaban'];
+  }
+  var dibuka = '';
+  if (p.cara === 'buka' || !tAktifNo_(t, no)) { // tugas sudah tutup: beri waktu 3 hari untuk anak ini
+    dibuka = geser_(h, 2); a.buka[t.id + '|' + no] = dibuka; simpanAdmin_(a);
+  }
+  logGuru_('Tugas per anak', t.topik + ' · No ' + no + (p.cara === 'ulang' ? ' · ulang (' + n + ' jawaban dihapus)' : '') + (dibuka ? ' · dibuka s.d. ' + dibuka : ''));
+  return { ok: true, pesan: (p.cara === 'ulang' ? n + ' jawaban ' + nm + ' dihapus, tugas bisa dikerjakan dari awal' : 'Tugas dibuka lagi untuk ' + nm) +
+    (dibuka ? ' sampai ' + dibuka + '.' : '.') };
+}
+
+// ---- akun siswa: ganti tanggal lahir (dipakai untuk masuk) & buka blokir login
+function gAkun_(p) {
+  var no = parseInt(p.no, 10), s = siswaMap_()[no];
+  if (!s) return { ok: false, pesan: 'Siswa tidak ditemukan.' };
+  CacheService.getScriptCache().remove('gagal_' + norm_(s.nama).replace(/ /g, '_').slice(0, 80));
+  var lahir = tgl_(p.lahir), nm = s.panggilan || s.nama;
+  if (!lahir) { logGuru_('Buka blokir login', 'No ' + no); return { ok: true, pesan: 'Blokir login ' + nm + ' dibuka. Bisa langsung mencoba lagi.' }; }
+  var ss = SpreadsheetApp.getActive();
+  ss.getSheetByName('Data Siswa').getRange(s.baris, 4).setValue(Utilities.parseDate(lahir, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd'));
+  logGuru_('Ganti tanggal lahir', 'No ' + no);
+  return { ok: true, pesan: 'Tanggal lahir ' + nm + ' diganti dan blokir login dibuka. Masuk dengan: ' + s.nama + ' + ' + lahir + '.' };
 }
